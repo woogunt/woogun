@@ -1,5 +1,5 @@
-// 월급 쪼개기 서비스 워커 — 버전 22e140f113
-const CACHE = 'salary-split-22e140f113';
+// 월급 쪼개기 서비스 워커 — 버전 0e8fcb4a83
+const CACHE = 'salary-split-0e8fcb4a83';
 const CORE = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
