@@ -46,6 +46,16 @@ def oversold_scan(px):
     near = sorted(((sym, float(rsi[sym])) for sym in STOCKS if not pd.isna(rsi.get(sym)) and mom.get(sym, -1) > 0 and sym not in {r["sym"] for r in rows}), key=lambda x: x[1])[:3]
     return dict(list=rows, near=[dict(sym=a, name=STOCKS[a], rsi=b) for a, b in near])
 
+def ask_updates():
+    """물어본 종목(asks.json)을 애널리스트 5명이 다시 분석: 첫 결과와 최신 결과를 함께 담는다."""
+    import analysts
+    rows = []
+    for a in analysts.load():
+        try: latest = analysts.analyze(a["sym"], a["name"])
+        except Exception as e: latest = dict(error=str(e))
+        rows.append(dict(sym=a["sym"], name=a["name"], first=a["first"], latest=latest))
+    return rows
+
 def live_book():
     """이번 달 첫 거래일부터 오늘까지 규칙을 그대로 따라가 현재 보유 종목과 월중 신호를 계산한다.
     (intramonth.py 백테스트에서 기본보다 나았던 규칙: 순위 20위 밖이면 매도하고, 조건을 맞는 다음 종목으로 교체)"""
@@ -120,7 +130,7 @@ if __name__ == "__main__":
     etf = {sym: dict(name=n, index=i, **trend(px, sym)) for sym, (n, i) in ETFS.items()}
     out = dict(
         generated=dt.datetime.now(dt.timezone.utc).isoformat(), data_until=str(px.index[-1].date()),
-        book=live_book(), oversold=oversold_scan(px), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
+        book=live_book(), oversold=oversold_scan(px), asks=ask_updates(), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
         isa=[dict(sym=s, name=n, man=m) for s, n, m in ISA], pick_budget=PICK_BUDGET, pick_n=PICK_N,
         rules=dict(buy=f"매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 일반 계좌에서는 매수 후보 {PICK_N}개를 같은 금액으로 맞춰 보유.",
                    sell=f"매달 첫 거래일에 다시 고르고, 월중에는 순위 {EXIT_RANK}위 밖으로 밀리면 매도 신호, 그 빈자리에 조건을 맞는 다음 종목을 매수 신호.",
@@ -138,4 +148,6 @@ if __name__ == "__main__":
     print(f"보유 ({b['month_start']} 매수 기준):", [(h["name"], f"{h['chg']:+.1%}", h["rank"], h["warn"]) for h in b["hold"]])
     print("이번 달 월중 신호:", [(e["date"], e["kind"], e["name"], e["why"]) for e in b["events"]] or "없음")
     print("과매도:", [(o["grade"], o["name"], round(o["rsi"]), f"{o['mom']:+.0%}") for o in out["oversold"]["list"]] or "없음", "| 근접:", [(n["name"], round(n["rsi"])) for n in out["oversold"]["near"]])
+    for a in out["asks"]:
+        print(f"분석 회의 {a['name']}: 첫 결과 {a['first']['final']} → 최신 {a['latest'].get('final', '오류')}")
     print("다음 정기 매수 후보:", [STOCKS[s] for s in buy3], f"(각 {PICK_BUDGET / PICK_N:g}만원)")

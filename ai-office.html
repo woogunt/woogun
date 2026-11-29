@@ -166,6 +166,10 @@
 
   /* 캐릭터 */
   .person { cursor: pointer; outline: none; }
+  .avatar-g .breath, .avatar-g .head, .avatar-g .eyes { transform-box: fill-box; animation-delay: var(--d, 0s); }
+  .avatar-g .breath { transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; }
+  .avatar-g .head { transform-origin: 50% 100%; animation: bob 3.4s ease-in-out infinite; }
+  .avatar-g .eyes { transform-origin: 50% 50%; animation: blink 5s infinite; }
   .person .breath { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
   .person .head { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
   .person .eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5s infinite; animation-delay: var(--d, 0s); }
@@ -250,6 +254,67 @@
   .s-foot { color: var(--muted); font-size: 12px; margin: 4px 2px 0; }
   @media (max-width: 520px) { .s-market { grid-template-columns: minmax(0, 1fr); } }
 
+
+  /* ===== 애널리스트 회의 ===== */
+  .meeting { max-width: 1180px; margin: 0 auto; padding-block: 16px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+  .m-nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .m-stocks { display: flex; gap: 6px; flex-wrap: wrap; }
+  .m-stocks button, .m-tabs button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  .m-stocks button[aria-selected="true"], .m-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .m-stocks button small { opacity: .7; margin-left: 4px; }
+  .m-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .m-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .m-replay { font: inherit; font-size: 14px; color: #FFFFFF; background: #E2667F; border: 0; border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+  .m-stocks button:focus-visible, .m-tabs button:focus-visible, .m-replay:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .m-room { position: relative; border-radius: 22px; overflow: hidden; padding: 18px 16px 0; background: linear-gradient(#E6DEFB 0 58%, #D6CAF5 58% 60%, #FBE0E4 60% 100%); color: #3E3550; }
+  .m-head { margin: 0 0 6px; text-align: center; font-family: var(--font-display); font-size: 22px; }
+  .m-head small { font-family: var(--font-body); font-size: 13px; opacity: .7; margin-left: 6px; }
+  .m-seats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  .m-seat { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .m-bubble { box-sizing: border-box; position: relative; width: 100%; min-height: 128px; background: #FFFFFF; border: 2.5px solid #3E3550; border-radius: 16px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; opacity: .35; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+  .m-bubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: #FFFFFF; border-right: 2.5px solid #3E3550; border-bottom: 2.5px solid #3E3550; transform: translateX(-50%) rotate(45deg); }
+  .m-seat.thinking .m-bubble, .m-seat.done .m-bubble { opacity: 1; transform: none; }
+  .m-bubble .meth { font-size: 11.5px; color: #6E6480; }
+  .m-bubble .m-stat { font-variant-numeric: tabular-nums; }
+  .avatar-g .ring { display: none; }
+  .m-dots { display: none; gap: 5px; justify-content: center; align-items: center; flex: 1; }
+  .m-dots i { width: 8px; height: 8px; border-radius: 50%; background: #B49CF2; animation: dot 1s infinite ease-in-out; }
+  .m-dots i:nth-child(2) { animation-delay: .15s; } .m-dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-6px); opacity: 1; } }
+  .m-seat.thinking .m-dots { display: flex; }
+  .m-seat.thinking .m-res, .m-seat.idle .m-res { display: none; }
+  .m-seat.idle .m-dots { display: flex; } .m-seat.idle .m-dots i { animation: none; opacity: .3; }
+  .m-res { display: flex; flex-direction: column; gap: 4px; }
+  .m-vote { align-self: flex-start; font-family: var(--font-display); font-size: 16px; border-radius: 8px; padding: 1px 10px; transform: scale(.4) rotate(-12deg); opacity: 0; transition: transform .35s cubic-bezier(.3,1.7,.6,1), opacity .2s; }
+  .m-seat.done .m-vote { transform: rotate(-4deg); opacity: 1; }
+  .v-매수 { background: #FFE3E7; color: #B4233A; } .v-매도 { background: #E1ECFF; color: #1F55B8; } .v-보류 { background: #ECE8F1; color: #5B5270; }
+  .m-chg { font-size: 11px; color: #A2530F; }
+  .m-fan { display: block; width: 100%; height: 16px; }
+  .m-ava { width: 92px; max-width: 100%; height: auto; margin-top: 12px; }
+  .m-seat.thinking .m-ava { animation: think 1.1s ease-in-out infinite; }
+  .m-seat.done .m-ava { animation: hop .45s ease-out 1; }
+  @keyframes think { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  @keyframes hop { 0% { transform: translateY(0); } 40% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+  .m-who { font-family: var(--font-display); font-size: 15px; margin-top: -2px; }
+  .m-who small { font-family: var(--font-body); font-size: 11.5px; opacity: .7; margin-left: 4px; }
+  .m-table { position: relative; margin: 8px -16px 0; padding: 14px 16px 16px; background: #F0CCA6; border-top: 10px solid #E7BB90; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; }
+  .m-tally { grid-column: 1; display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.6); }
+  .m-tally i { display: block; width: 0; transition: width .7s ease-out; }
+  .m-tally .b { background: #F06C86; } .m-tally .h { background: #B9B0C6; } .m-tally .s { background: #6C9CF0; }
+  .m-tally-text { grid-column: 1; font-size: 13px; color: #4A3424; font-variant-numeric: tabular-nums; }
+  .m-final { grid-column: 2; grid-row: 1 / span 2; font-family: var(--font-display); font-size: 30px; border: 4px solid currentColor; border-radius: 14px; padding: 2px 18px; transform: scale(2.2) rotate(-14deg); opacity: 0; transition: transform .4s cubic-bezier(.3,1.6,.6,1), opacity .25s; background: rgba(255,255,255,.75); }
+  .m-final.on { transform: rotate(-8deg); opacity: 1; }
+  .m-final.f-매수 { color: #C92A43; } .m-final.f-매도 { color: #2459C2; } .m-final.f-보류 { color: #5B5270; }
+  .m-final small { display: block; font-family: var(--font-body); font-size: 11px; text-align: center; margin-top: -2px; }
+  @media (max-width: 900px) {
+    .m-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .m-seat:last-child { grid-column: 1 / -1; max-width: 50%; justify-self: center; width: 100%; }
+    .m-room { background: linear-gradient(#E6DEFB, #FBE0E4); }
+  }
+  @media (prefers-reduced-motion: reduce) { .m-dots i, .m-seat .m-ava { animation: none !important; } .m-bubble, .m-vote, .m-final, .m-tally i { transition: none; } }
+  .s-row .fin { font-family: var(--font-display); font-size: 14px; border-radius: 6px; padding: 0 8px; }
+  a.s-row { color: inherit; text-decoration: none; } a.s-row:hover .nm { text-decoration: underline; }
+
   @media (prefers-reduced-motion: reduce) {
     .person .breath, .person .head, .person .eyes, .ticker-text, .bubble { animation: none; }
   }
@@ -261,7 +326,7 @@
     <div class="intro">
       <div class="title-row">
         <h1>AI 직원 <span>오피스</span></h1>
-        <p class="hint">직원을 누르면 하는 일과 이번 지시를 알려 줘요 · <a class="viewlink" href="#simple">간단히 보기 →</a></p>
+        <p class="hint">직원을 누르면 하는 일과 이번 지시를 알려 줘요 · <a class="viewlink" href="#simple">간단히 보기 →</a> · <a class="viewlink" href="#meeting">분석 회의 →</a></p>
         <p class="hint" id="board-note"></p>
       </div>
       <section class="plan-card" aria-label="운용 계획과 이번 달 신호">
@@ -307,15 +372,48 @@
   <nav class="roster" id="roster" hidden aria-label="직원 바로 찾기"></nav>
 </div>
 
+<div class="meeting" id="meeting-view" hidden>
+  <header class="s-head">
+    <div>
+      <h1 class="s-title">애널리스트 회의</h1>
+      <p class="s-meta">물어본 종목을 5명이 각자 다른 방법으로 분석하고 투표해요</p>
+    </div>
+    <nav class="m-nav"><a class="viewlink pill" href="#simple">간단히 보기</a><a class="viewlink pill" href="#office">오피스</a></nav>
+  </header>
+  <div class="m-stocks" id="m-stocks" role="tablist" aria-label="물어본 종목"></div>
+  <div class="m-bar">
+    <div class="m-tabs" role="tablist" aria-label="결과 선택">
+      <button type="button" id="m-tab-first" role="tab">첫 결과</button>
+      <button type="button" id="m-tab-latest" role="tab">최신 결과</button>
+    </div>
+    <button type="button" class="m-replay" id="m-replay">▶ 회의 다시 보기</button>
+  </div>
+  <section class="m-room" id="m-room" aria-live="polite">
+    <p class="m-head" id="m-headline"></p>
+    <div class="m-seats" id="m-seats"></div>
+    <div class="m-table">
+      <div class="m-tally" id="m-tally" aria-hidden="true"><i class="b"></i><i class="h"></i><i class="s"></i></div>
+      <div class="m-tally-text" id="m-tally-text"></div>
+      <div class="m-final" id="m-final"></div>
+    </div>
+  </section>
+  <section class="s-card" id="m-change"></section>
+  <p class="s-foot">결정 규칙: 5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류. 이후 평일 점검 때마다 다시 분석해 최신 결과를 갱신하고, 결론이 바뀌면 알림으로 알려요. 규칙에 따른 분석일 뿐 투자 권유가 아니며 수익을 보장하지 않습니다.</p>
+</div>
+
 <div class="simple" id="simple-view" hidden>
   <header class="s-head">
     <div>
       <h1 class="s-title">오늘의 신호</h1>
       <p class="s-meta" id="s-meta"></p>
     </div>
-    <a class="viewlink pill" href="#office">오피스 보기</a>
+    <nav class="m-nav"><a class="viewlink pill" href="#meeting">분석 회의</a><a class="viewlink pill" href="#office">오피스</a></nav>
   </header>
   <section class="s-card s-hero" id="s-new" aria-label="새 신호"></section>
+  <section class="s-card" aria-labelledby="s-ask-h">
+    <h2 id="s-ask-h">물어본 종목 <span>애널리스트 5명 투표 · 누르면 회의 보기</span></h2>
+    <div class="s-table" id="s-asks"></div>
+  </section>
   <section class="s-card" aria-labelledby="s-hold-h">
     <h2 id="s-hold-h">개별 종목 보유 <span id="s-hold-sub"></span></h2>
     <div class="s-table" id="s-hold"></div>
@@ -341,7 +439,7 @@
 </div>
 
 <script type="application/json" id="market-data">
-<!--MARKET-DATA-->{"generated":"2026-11-29T02:13:22.192773+00:00","data_until":"2026-11-27","book":{"month_start":"2026-11-02","asof":"2026-11-27","hold":[{"sym":"009150.KS","name":"삼성전기","market":"코스피","since":"2026-11-02","chg":-0.31181894383906117,"rank":1,"warn":["200일선 아래","고점 대비 -31%"]},{"sym":"MU","name":"마이크론","market":"미국","since":"2026-11-02","chg":-0.22389904945539607,"rank":2,"warn":["200일선 아래","고점 대비 -24%"]},{"sym":"AMD","name":"AMD","market":"미국","since":"2026-11-02","chg":-0.09060917685885839,"rank":4,"warn":["200일선 아래","고점 대비 -27%"]},{"sym":"006400.KS","name":"삼성SDI","market":"코스피","since":"2026-11-02","chg":-0.15892193308550184,"rank":7,"warn":["200일선 아래","고점 대비 -17%"]},{"sym":"MRK","name":"머크","market":"미국","since":"2026-11-02","chg":-0.047452097985780206,"rank":14,"warn":[]}],"events":[],"today":[]},"oversold":{"list":[],"near":[{"sym":"017670.KS","name":"SK텔레콤","rsi":32.87938366604918},{"sym":"096770.KS","name":"SK이노베이션","rsi":34.3536841533181},{"sym":"NVDA","name":"엔비디아","rsi":38.156356093661614}]},"board":[{"sym":"^KS11","name":"코스피","unit":"","price":4915.68,"chg":204.46665899942582,"pct":0.043400000000000105,"time":"2026-11-27T11:05:40+00:00"},{"sym":"^KQ11","name":"코스닥","unit":"","price":708.99,"chg":53.28276954664,"pct":0.08125999999999989,"time":"2026-11-27T11:05:40+00:00"},{"sym":"^IXIC","name":"나스닥","unit":"","price":24129.5,"chg":543.6537559259086,"pct":0.023050000000000015,"time":"2026-11-27T19:15:59+00:00"},{"sym":"^GSPC","name":"S&P500","unit":"","price":7297.49,"chg":114.70901237241287,"pct":0.01597000000000004,"time":"2026-11-27T18:38:39+00:00"},{"sym":"^DJI","name":"다우","unit":"","price":50774.94,"chg":592.156841272983,"pct":0.011800000000000033,"time":"2026-11-27T18:38:45+00:00"},{"sym":"^SOX","name":"필라델피아 반도체","unit":"","price":9186.706,"chg":411.8060544448999,"pct":0.046929999999999916,"time":"2026-11-27T19:15:59+00:00"},{"sym":"KRW=X","name":"원/달러 환율","unit":"원","price":1333.9,"chg":-9.159666928451998,"pct":-0.006819999999999937,"time":"2026-11-28T03:30:31+00:00"},{"sym":"JPYKRW=X","name":"원/100엔","unit":"원","price":833.3000000000001,"chg":-7.999920948297358,"pct":-0.00950899999999999,"time":"2026-11-27T22:29:00+00:00"},{"sym":"^TNX","name":"미국 10년 금리","unit":"%","price":4.936,"chg":0.08799135687275861,"pct":0.01814999999999989,"time":"2026-11-27T19:59:54+00:00"},{"sym":"^VIX","name":"VIX 공포지수","unit":"","price":23.81,"chg":-2.9900855441621736,"pct":-0.11157000000000006,"time":"2026-11-27T18:15:00+00:00"},{"sym":"GC=F","name":"금 (온스)","unit":"$","price":3668.5,"chg":103.90786085604623,"pct":0.02915000000000001,"time":"2026-11-27T19:44:58+00:00"},{"sym":"CL=F","name":"WTI 유가","unit":"$","price":83.08,"chg":-0.5999854960063686,"pct":-0.00717000000000001,"time":"2026-11-27T19:44:59+00:00"},{"sym":"BTC-USD","name":"비트코인","unit":"$","price":59267.43,"chg":-620.4383157511838,"pct":-0.010360000000000036,"time":"2026-11-29T02:13:21+00:00"}],"indexes":{"^KS11":{"name":"코스피","price":4915.68017578125,"ma200":6599.843977050781,"gap":-0.25518236599619126,"from_high":-0.4606776767785967,"r1m":-0.17211830141423812,"r3m":-0.2808917293905492,"above":false},"^KQ11":{"name":"코스닥","price":708.989990234375,"ma200":932.4953012084961,"gap":-0.23968518735103816,"from_high":-0.42178965634885957,"r1m":-0.05873370867001815,"r3m":-0.13669407581811266,"above":false},"^IXIC":{"name":"나스닥","price":24129.5,"ma200":25228.782392578127,"gap":-0.043572550409785804,"from_high":-0.12573607191857505,"r1m":-0.07848931162667394,"r3m":-0.07548992066351157,"above":false},"^GSPC":{"name":"S&P500","price":7297.490234375,"ma200":7365.333662109375,"gap":-0.009211181848202243,"from_high":-0.066689422936834,"r1m":-0.05477701189379103,"r3m":-0.043763517522368844,"above":false}},"etfs":{"133690.KS":{"name":"TIGER 미국나스닥100","index":"나스닥","price":158625.0,"ma200":178735.944375,"gap":-0.11251762730391757,"from_high":-0.2345177020420477,"r1m":-0.09071367153912291,"r3m":-0.11165293981448665,"above":false},"360750.KS":{"name":"TIGER 미국S&P500","index":"S&P500","price":24265.0,"ma200":26120.63087890625,"gap":-0.0710408139645956,"from_high":-0.15559288333512433,"r1m":-0.05122189638318675,"r3m":-0.06884063700915666,"above":false},"069500.KS":{"name":"KODEX 200","index":"코스피","price":76705.0,"ma200":103165.3915625,"gap":-0.2564851561336795,"from_high":-0.4811673312297291,"r1m":-0.18800613984015246,"r3m":-0.2879990746679846,"above":false},"229200.KS":{"name":"KODEX 코스닥150","index":"코스닥","price":11925.0,"ma200":15909.3676953125,"gap":-0.2504416122387092,"from_high":-0.4340579121078664,"r1m":-0.04024144869215296,"r3m":-0.14516129032258063,"above":false}},"top":[{"sym":"009150.KS","name":"삼성전기","market":"코스피","mom":3.9613661311578436,"gap":-0.292380158201732,"r1m":-0.3650425367362722,"above":false,"rank":1},{"sym":"MU","name":"마이크론","market":"미국","mom":2.9428844984555806,"gap":-0.17862028374952554,"r1m":-0.3075342259921553,"above":false,"rank":2},{"sym":"000660.KS","name":"SK하이닉스","market":"코스피","mom":1.8114028199644072,"gap":-0.2817333257487986,"r1m":-0.25852502089782103,"above":false,"rank":3},{"sym":"AMD","name":"AMD","market":"미국","mom":1.5986143952746685,"gap":-0.03447133650982925,"r1m":-0.2504854677553615,"above":false,"rank":4},{"sym":"INTC","name":"인텔","market":"미국","mom":1.2233759969592968,"gap":-0.35383352853190897,"r1m":-0.3765612934056989,"above":false,"rank":5},{"sym":"005930.KS","name":"삼성전자","market":"코스피","mom":1.1948551873040163,"gap":-0.2640671756996039,"r1m":-0.22801724137931034,"above":false,"rank":6},{"sym":"006400.KS","name":"삼성SDI","market":"코스피","mom":0.7495934959349593,"gap":-0.10459427237153895,"r1m":-0.15892193308550184,"above":false,"rank":7},{"sym":"042700.KS","name":"한미반도체","market":"코스피","mom":0.6583549983283667,"gap":-0.36595241765986675,"r1m":-0.18131030980192986,"above":false,"rank":8},{"sym":"XOM","name":"엑슨모빌","market":"미국","mom":0.6043152781684751,"gap":0.03234830800612998,"r1m":-0.12056825522594139,"above":true,"rank":9},{"sym":"CVX","name":"셰브론","market":"미국","mom":0.5861557718690571,"gap":0.09359546813171749,"r1m":-0.07450867234147418,"above":true,"rank":10}],"buy":["XOM","CVX","MRK","LLY","KO"],"below":[{"sym":"009150.KS","name":"삼성전기","market":"코스피","mom":3.9613661311578436,"gap":-0.292380158201732,"r1m":-0.3650425367362722,"above":false,"rank":1},{"sym":"MU","name":"마이크론","market":"미국","mom":2.9428844984555806,"gap":-0.17862028374952554,"r1m":-0.3075342259921553,"above":false,"rank":2},{"sym":"000660.KS","name":"SK하이닉스","market":"코스피","mom":1.8114028199644072,"gap":-0.2817333257487986,"r1m":-0.25852502089782103,"above":false,"rank":3},{"sym":"AMD","name":"AMD","market":"미국","mom":1.5986143952746685,"gap":-0.03447133650982925,"r1m":-0.2504854677553615,"above":false,"rank":4},{"sym":"INTC","name":"인텔","market":"미국","mom":1.2233759969592968,"gap":-0.35383352853190897,"r1m":-0.3765612934056989,"above":false,"rank":5}],"picks":[{"sym":"XOM","name":"엑슨모빌","market":"미국","mom":0.6043152781684751,"gap":0.03234830800612998,"r1m":-0.12056825522594139,"above":true,"rank":9},{"sym":"CVX","name":"셰브론","market":"미국","mom":0.5861557718690571,"gap":0.09359546813171749,"r1m":-0.07450867234147418,"above":true,"rank":10},{"sym":"MRK","name":"머크","market":"미국","mom":0.5104976536203916,"gap":0.09599223732655626,"r1m":-0.03423764398376916,"above":true,"rank":14},{"sym":"LLY","name":"일라이릴리","market":"미국","mom":0.36625061195688535,"gap":0.23719728271929053,"r1m":0.014828407494499318,"above":true,"rank":17},{"sym":"KO","name":"코카콜라","market":"미국","mom":0.35175572871916616,"gap":0.16196775394407648,"r1m":0.04934283393786809,"above":true,"rank":18}],"isa":[{"sym":"133690.KS","name":"TIGER 미국나스닥100","man":10},{"sym":"360750.KS","name":"TIGER 미국S&P500","man":10},{"sym":"069500.KS","name":"KODEX 200","man":7},{"sym":"229200.KS","name":"KODEX 코스닥150","man":3}],"pick_budget":20,"pick_n":5,"rules":{"buy":"매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 일반 계좌에서는 매수 후보 5개를 같은 금액으로 맞춰 보유.","sell":"매달 첫 거래일에 다시 고르고, 월중에는 순위 30위 밖으로 밀리면 매도 신호, 그 빈자리에 조건을 맞는 다음 종목을 매수 신호.","warn":"200일선 아래로 마감하거나 매수 후 고점 대비 15% 넘게 빠지면 주의 알림만(백테스트상 바로 팔면 손해였음).","index":"ISA 지수 ETF는 팔지 않고 계속 적립."}}<!--/MARKET-DATA-->
+<!--MARKET-DATA-->{"generated":"2026-11-29T02:15:13.689509+00:00","data_until":"2026-11-27","book":{"month_start":"2026-11-02","asof":"2026-11-27","hold":[{"sym":"009150.KS","name":"삼성전기","market":"코스피","since":"2026-11-02","chg":-0.31181894383906117,"rank":1,"warn":["200일선 아래","고점 대비 -31%"]},{"sym":"MU","name":"마이크론","market":"미국","since":"2026-11-02","chg":-0.22389904945539607,"rank":2,"warn":["200일선 아래","고점 대비 -24%"]},{"sym":"AMD","name":"AMD","market":"미국","since":"2026-11-02","chg":-0.09060917685885839,"rank":4,"warn":["200일선 아래","고점 대비 -27%"]},{"sym":"006400.KS","name":"삼성SDI","market":"코스피","since":"2026-11-02","chg":-0.15892193308550184,"rank":7,"warn":["200일선 아래","고점 대비 -17%"]},{"sym":"MRK","name":"머크","market":"미국","since":"2026-11-02","chg":-0.047452097985780206,"rank":14,"warn":[]}],"events":[],"today":[]},"oversold":{"list":[],"near":[{"sym":"017670.KS","name":"SK텔레콤","rsi":32.87938366604918},{"sym":"096770.KS","name":"SK이노베이션","rsi":34.3536841533181},{"sym":"NVDA","name":"엔비디아","rsi":38.156356093661614}]},"asks":[{"sym":"005930.KS","name":"삼성전자","first":{"sym":"005930.KS","name":"삼성전자","market":"코스피","price":179100.0,"currency":"KRW","at":"2026-11-29T02:15:05.020844+00:00","analysts":[{"who":"호성","role":"전망 분석","method":"과거 2년 흐름으로 60거래일 뒤를 3,000번 시뮬레이션","stat":"오를 확률 72% · 중앙 +16.4% · 나쁜 5% -25.6%","vote":"매수","spark":[-0.2565,-0.0263,0.1639,0.3734,0.7459]},{"who":"성호","role":"추세·모멘텀","method":"12개월 상승률 순위 + 200일 평균선","stat":"12개월 +143% (86종목 중 상위 5%) · 200일선 아래 -25%","vote":"보류"},{"who":"미나","role":"과매도 판단","method":"RSI(14) + 12개월 상승률","stat":"RSI 39 · 과매도도 과열도 아님","vote":"보류"},{"who":"호길","role":"단기 트레이더","method":"20일선과 60일선의 방향","stat":"20일선 < 60일선 · 현재가 20일선 아래 · 손절 참고 164,700","vote":"매도"},{"who":"대길","role":"과거 패턴 백테스트","method":"이 종목의 과거 비슷한 날(추세·RSI·3개월 흐름) 뒤 20거래일","stat":"298번 · 평균 +0.7% (평소 +2.3%) · 오른 비율 54%","vote":"보류"}],"tally":{"매수":1,"보류":3,"매도":1},"final":"보류","rule":"5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류"},"latest":{"sym":"005930.KS","name":"삼성전자","market":"코스피","price":179100.0,"currency":"KRW","at":"2026-11-29T02:15:15.132614+00:00","analysts":[{"who":"호성","role":"전망 분석","method":"과거 2년 흐름으로 60거래일 뒤를 3,000번 시뮬레이션","stat":"오를 확률 73% · 중앙 +17.9% · 나쁜 5% -25.0%","vote":"매수","spark":[-0.2496,-0.0159,0.1788,0.3979,0.7567]},{"who":"성호","role":"추세·모멘텀","method":"12개월 상승률 순위 + 200일 평균선","stat":"12개월 +143% (86종목 중 상위 5%) · 200일선 아래 -25%","vote":"보류"},{"who":"미나","role":"과매도 판단","method":"RSI(14) + 12개월 상승률","stat":"RSI 39 · 과매도도 과열도 아님","vote":"보류"},{"who":"호길","role":"단기 트레이더","method":"20일선과 60일선의 방향","stat":"20일선 < 60일선 · 현재가 20일선 아래 · 손절 참고 164,700","vote":"매도"},{"who":"대길","role":"과거 패턴 백테스트","method":"이 종목의 과거 비슷한 날(추세·RSI·3개월 흐름) 뒤 20거래일","stat":"298번 · 평균 +0.7% (평소 +2.3%) · 오른 비율 54%","vote":"보류"}],"tally":{"매수":1,"보류":3,"매도":1},"final":"보류","rule":"5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류"}}],"board":[{"sym":"^KS11","name":"코스피","unit":"","price":4915.68,"chg":204.46665899942582,"pct":0.043400000000000105,"time":"2026-11-27T11:05:40+00:00"},{"sym":"^KQ11","name":"코스닥","unit":"","price":708.99,"chg":53.28276954664,"pct":0.08125999999999989,"time":"2026-11-27T11:05:40+00:00"},{"sym":"^IXIC","name":"나스닥","unit":"","price":24129.5,"chg":543.6537559259086,"pct":0.023050000000000015,"time":"2026-11-27T19:15:59+00:00"},{"sym":"^GSPC","name":"S&P500","unit":"","price":7297.49,"chg":114.70901237241287,"pct":0.01597000000000004,"time":"2026-11-27T18:38:39+00:00"},{"sym":"^DJI","name":"다우","unit":"","price":50774.94,"chg":592.156841272983,"pct":0.011800000000000033,"time":"2026-11-27T18:38:45+00:00"},{"sym":"^SOX","name":"필라델피아 반도체","unit":"","price":9186.706,"chg":411.8060544448999,"pct":0.046929999999999916,"time":"2026-11-27T19:15:59+00:00"},{"sym":"KRW=X","name":"원/달러 환율","unit":"원","price":1333.9,"chg":-9.159666928451998,"pct":-0.006819999999999937,"time":"2026-11-28T03:30:31+00:00"},{"sym":"JPYKRW=X","name":"원/100엔","unit":"원","price":833.3000000000001,"chg":-7.999920948297358,"pct":-0.00950899999999999,"time":"2026-11-27T22:29:00+00:00"},{"sym":"^TNX","name":"미국 10년 금리","unit":"%","price":4.936,"chg":0.08799135687275861,"pct":0.01814999999999989,"time":"2026-11-27T19:59:54+00:00"},{"sym":"^VIX","name":"VIX 공포지수","unit":"","price":23.81,"chg":-2.9900855441621736,"pct":-0.11157000000000006,"time":"2026-11-27T18:15:00+00:00"},{"sym":"GC=F","name":"금 (온스)","unit":"$","price":3668.5,"chg":103.90786085604623,"pct":0.02915000000000001,"time":"2026-11-27T19:44:58+00:00"},{"sym":"CL=F","name":"WTI 유가","unit":"$","price":83.08,"chg":-0.5999854960063686,"pct":-0.00717000000000001,"time":"2026-11-27T19:44:59+00:00"},{"sym":"BTC-USD","name":"비트코인","unit":"$","price":59253.84,"chg":-633.6092126700532,"pct":-0.010580000000000034,"time":"2026-11-29T02:15:17+00:00"}],"indexes":{"^KS11":{"name":"코스피","price":4915.68017578125,"ma200":6599.843977050781,"gap":-0.25518236599619126,"from_high":-0.4606776767785967,"r1m":-0.17211830141423812,"r3m":-0.2808917293905492,"above":false},"^KQ11":{"name":"코스닥","price":708.989990234375,"ma200":932.4953012084961,"gap":-0.23968518735103816,"from_high":-0.42178965634885957,"r1m":-0.05873370867001815,"r3m":-0.13669407581811266,"above":false},"^IXIC":{"name":"나스닥","price":24129.5,"ma200":25228.782392578127,"gap":-0.043572550409785804,"from_high":-0.12573607191857505,"r1m":-0.07848931162667394,"r3m":-0.07548992066351157,"above":false},"^GSPC":{"name":"S&P500","price":7297.490234375,"ma200":7365.333662109375,"gap":-0.009211181848202243,"from_high":-0.066689422936834,"r1m":-0.05477701189379103,"r3m":-0.043763517522368844,"above":false}},"etfs":{"133690.KS":{"name":"TIGER 미국나스닥100","index":"나스닥","price":158625.0,"ma200":178735.944375,"gap":-0.11251762730391757,"from_high":-0.2345177020420477,"r1m":-0.09071367153912291,"r3m":-0.11165293981448665,"above":false},"360750.KS":{"name":"TIGER 미국S&P500","index":"S&P500","price":24265.0,"ma200":26120.63087890625,"gap":-0.0710408139645956,"from_high":-0.15559288333512433,"r1m":-0.05122189638318675,"r3m":-0.06884063700915666,"above":false},"069500.KS":{"name":"KODEX 200","index":"코스피","price":76705.0,"ma200":103165.3915625,"gap":-0.2564851561336795,"from_high":-0.4811673312297291,"r1m":-0.18800613984015246,"r3m":-0.2879990746679846,"above":false},"229200.KS":{"name":"KODEX 코스닥150","index":"코스닥","price":11925.0,"ma200":15909.3676953125,"gap":-0.2504416122387092,"from_high":-0.4340579121078664,"r1m":-0.04024144869215296,"r3m":-0.14516129032258063,"above":false}},"top":[{"sym":"009150.KS","name":"삼성전기","market":"코스피","mom":3.9613661311578436,"gap":-0.292380158201732,"r1m":-0.3650425367362722,"above":false,"rank":1},{"sym":"MU","name":"마이크론","market":"미국","mom":2.9428844984555806,"gap":-0.17862028374952554,"r1m":-0.3075342259921553,"above":false,"rank":2},{"sym":"000660.KS","name":"SK하이닉스","market":"코스피","mom":1.8114028199644072,"gap":-0.2817333257487986,"r1m":-0.25852502089782103,"above":false,"rank":3},{"sym":"AMD","name":"AMD","market":"미국","mom":1.5986143952746685,"gap":-0.03447133650982925,"r1m":-0.2504854677553615,"above":false,"rank":4},{"sym":"INTC","name":"인텔","market":"미국","mom":1.2233759969592968,"gap":-0.35383352853190897,"r1m":-0.3765612934056989,"above":false,"rank":5},{"sym":"005930.KS","name":"삼성전자","market":"코스피","mom":1.1948551873040163,"gap":-0.2640671756996039,"r1m":-0.22801724137931034,"above":false,"rank":6},{"sym":"006400.KS","name":"삼성SDI","market":"코스피","mom":0.7495934959349593,"gap":-0.10459427237153895,"r1m":-0.15892193308550184,"above":false,"rank":7},{"sym":"042700.KS","name":"한미반도체","market":"코스피","mom":0.6583549983283667,"gap":-0.36595241765986675,"r1m":-0.18131030980192986,"above":false,"rank":8},{"sym":"XOM","name":"엑슨모빌","market":"미국","mom":0.6043152781684751,"gap":0.03234830800612998,"r1m":-0.12056825522594139,"above":true,"rank":9},{"sym":"CVX","name":"셰브론","market":"미국","mom":0.5861557718690571,"gap":0.09359546813171749,"r1m":-0.07450867234147418,"above":true,"rank":10}],"buy":["XOM","CVX","MRK","LLY","KO"],"below":[{"sym":"009150.KS","name":"삼성전기","market":"코스피","mom":3.9613661311578436,"gap":-0.292380158201732,"r1m":-0.3650425367362722,"above":false,"rank":1},{"sym":"MU","name":"마이크론","market":"미국","mom":2.9428844984555806,"gap":-0.17862028374952554,"r1m":-0.3075342259921553,"above":false,"rank":2},{"sym":"000660.KS","name":"SK하이닉스","market":"코스피","mom":1.8114028199644072,"gap":-0.2817333257487986,"r1m":-0.25852502089782103,"above":false,"rank":3},{"sym":"AMD","name":"AMD","market":"미국","mom":1.5986143952746685,"gap":-0.03447133650982925,"r1m":-0.2504854677553615,"above":false,"rank":4},{"sym":"INTC","name":"인텔","market":"미국","mom":1.2233759969592968,"gap":-0.35383352853190897,"r1m":-0.3765612934056989,"above":false,"rank":5}],"picks":[{"sym":"XOM","name":"엑슨모빌","market":"미국","mom":0.6043152781684751,"gap":0.03234830800612998,"r1m":-0.12056825522594139,"above":true,"rank":9},{"sym":"CVX","name":"셰브론","market":"미국","mom":0.5861557718690571,"gap":0.09359546813171749,"r1m":-0.07450867234147418,"above":true,"rank":10},{"sym":"MRK","name":"머크","market":"미국","mom":0.5104976536203916,"gap":0.09599223732655626,"r1m":-0.03423764398376916,"above":true,"rank":14},{"sym":"LLY","name":"일라이릴리","market":"미국","mom":0.36625061195688535,"gap":0.23719728271929053,"r1m":0.014828407494499318,"above":true,"rank":17},{"sym":"KO","name":"코카콜라","market":"미국","mom":0.35175572871916616,"gap":0.16196775394407648,"r1m":0.04934283393786809,"above":true,"rank":18}],"isa":[{"sym":"133690.KS","name":"TIGER 미국나스닥100","man":10},{"sym":"360750.KS","name":"TIGER 미국S&P500","man":10},{"sym":"069500.KS","name":"KODEX 200","man":7},{"sym":"229200.KS","name":"KODEX 코스닥150","man":3}],"pick_budget":20,"pick_n":5,"rules":{"buy":"매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 일반 계좌에서는 매수 후보 5개를 같은 금액으로 맞춰 보유.","sell":"매달 첫 거래일에 다시 고르고, 월중에는 순위 30위 밖으로 밀리면 매도 신호, 그 빈자리에 조건을 맞는 다음 종목을 매수 신호.","warn":"200일선 아래로 마감하거나 매수 후 고점 대비 15% 넘게 빠지면 주의 알림만(백테스트상 바로 팔면 손해였음).","index":"ISA 지수 ETF는 팔지 않고 계속 적립."}}<!--/MARKET-DATA-->
 </script>
 <script>
 const MARKET = (() => { try { return JSON.parse(document.getElementById("market-data").textContent.replace(/<!--\/?MARKET-DATA-->/g, "")); } catch { return {}; } })();
@@ -913,17 +1011,93 @@ function renderSimple() {
   $("s-hold-sub").textContent = m0 ? `규칙대로 ${m0}에 샀다고 가정 · 매수 후 수익률 · 순위` : "";
   $("s-hold").innerHTML = (book.hold || []).map(h => `<div class="s-row"><span class="nm">${esc(h.name)}<small>${h.market}</small>${h.warn.length ? `<span class="s-warns">${h.warn.map(w => `<span class="s-warn">⚠ ${esc(w)}</span>`).join("")}</span>` : ""}</span><span class="v">${sp(h.chg)}</span><span class="r">${h.rank}위</span></div>`).join("") || `<p class="s-empty">보유 종목 없음</p>`;
   $("s-next").innerHTML = (M.picks || []).map(r => `<div class="s-row"><span class="nm">${esc(r.name)}<small>${r.market}</small></span><span class="v" title="12개월 상승률">${sp(r.mom, 0)}</span><span class="r">${r.rank}위</span></div>`).join("") || `<p class="s-empty">조건에 맞는 종목 없음</p>`;
+  $("s-asks").innerHTML = (M.asks || []).map((a, i) => { const L = a.latest && !a.latest.error ? a.latest : a.first;
+    return `<a class="s-row" href="#meeting" data-ask="${i}"><span class="nm">${esc(a.name)}<small>첫 결과 ${a.first.final}${L !== a.first ? (L.final === a.first.final ? " · 그대로" : " · 바뀜") : ""}</small></span><span class="v"><span class="fin v-${L.final}">${L.final}</span></span><span class="r">${L.tally["매수"]}·${L.tally["보류"]}·${L.tally["매도"]}</span></a>`; }).join("")
+    || `<p class="s-empty">아직 없어요.<small>채팅에서 종목을 물어보면 5명이 분석해서 여기에 올려요.</small></p>`;
+  document.querySelectorAll("#s-asks [data-ask]").forEach(el => el.addEventListener("click", () => { mSel = +el.dataset.ask; mWhich = "latest"; }));
   const watch = osl.filter(o => o.grade !== "추천");
   $("s-os").innerHTML = (rec.length ? rec : []).concat(watch).map(o => `<div class="s-row"><span class="nm">${esc(o.name)}<small>${o.grade} · ${o.market}</small></span><span class="v">RSI ${o.rsi.toFixed(0)}</span><span class="r">${sp(o.r5)} 5일</span></div>`).join("")
     || `<p class="s-empty">지금 과매도 종목은 없어요.<small>${(os.near || []).length ? "RSI 낮은 순: " + os.near.map(n => `${esc(n.name)} ${n.rsi.toFixed(0)}`).join(", ") : ""}</small></p>`;
   $("s-market").innerHTML = (M.board || []).filter(b => b.price != null).map(b => `<div class="s-row"><span class="nm">${esc(b.name.replace("필라델피아 반도체", "미국 반도체"))}</span><span class="v">${fmtNum(b)}</span><span class="r">${sp(b.pct, 2)}</span></div>`).join("");
 }
+
+/* ================= 애널리스트 회의 애니메이션 ================= */
+const MEMBERS = Object.fromEntries(TEAMS.flatMap(t => t.members).map(m => [m.name, m]));
+let mSel = 0, mWhich = "latest", mGen = 0;
+function avatar(name, i) {
+  const m = MEMBERS[name]; if (!m) return "";
+  const g = person(m, 50, i).replace('class="person" tabindex="0" role="button"', 'class="avatar-g" aria-hidden="true"').replace(/<g>\s*<rect x="16"[\s\S]*?<\/g>\s*<\/g>$/, "</g>");
+  return `<svg class="m-ava" viewBox="0 228 100 122" aria-hidden="true">${g}</svg>`;
+}
+function fan(sp) {
+  if (!sp || sp.length < 5) return "";
+  const lo = Math.min(sp[0], -0.3), hi = Math.max(sp[4], 0.3), X = v => 4 + (v - lo) / (hi - lo) * 92;
+  return `<svg class="m-fan" viewBox="0 0 100 16" aria-hidden="true"><line x1="${X(sp[0])}" x2="${X(sp[4])}" y1="8" y2="8" stroke="#B9B0C6" stroke-width="2"/><rect x="${X(sp[1])}" y="3" width="${X(sp[3]) - X(sp[1])}" height="10" rx="3" fill="#C9B8F5"/><line x1="${X(sp[2])}" x2="${X(sp[2])}" y1="1" y2="15" stroke="#3E3550" stroke-width="2"/><line x1="${X(0)}" x2="${X(0)}" y1="0" y2="16" stroke="#F06C86" stroke-dasharray="2 2"/></svg>`;
+}
+function renderMeeting(animate = true) {
+  const asks = MARKET.asks || [];
+  const box = $("m-stocks");
+  if (!asks.length) {
+    box.innerHTML = ""; $("m-seats").innerHTML = ""; $("m-headline").textContent = "아직 물어본 종목이 없어요. 채팅에서 종목을 물어보면 여기서 회의가 열려요.";
+    $("m-final").className = "m-final"; $("m-tally-text").textContent = ""; $("m-change").hidden = true; return;
+  }
+  mSel = Math.min(mSel, asks.length - 1);
+  box.innerHTML = asks.map((a, i) => `<button type="button" role="tab" aria-selected="${i === mSel}" data-i="${i}">${esc(a.name)}<small>${esc((a.latest && a.latest.final) || a.first.final)}</small></button>`).join("");
+  const a = asks[mSel], hasLatest = a.latest && !a.latest.error;
+  if (!hasLatest) mWhich = "first";
+  const R = mWhich === "first" ? a.first : a.latest, other = mWhich === "first" ? (hasLatest ? a.latest : null) : a.first;
+  $("m-tab-first").textContent = `첫 결과 · ${fmtKst(Date.parse(a.first.at))}`;
+  $("m-tab-latest").textContent = hasLatest ? `최신 결과 · ${fmtKst(Date.parse(a.latest.at))}` : "최신 결과 · 아직 없음";
+  $("m-tab-latest").disabled = !hasLatest;
+  $("m-tab-first").setAttribute("aria-selected", mWhich === "first"); $("m-tab-latest").setAttribute("aria-selected", mWhich === "latest");
+  const cur = R.currency === "KRW" ? "원" : R.currency === "USD" ? "달러" : (R.currency || "");
+  $("m-headline").innerHTML = `${esc(R.name)} <small>${R.market} · ${R.price.toLocaleString("ko-KR", { maximumFractionDigits: 2 })}${cur}</small>`;
+  const prevVote = Object.fromEntries(((mWhich === "latest" ? a.first : null)?.analysts || []).map(x => [x.who, x.vote]));
+  $("m-seats").innerHTML = R.analysts.map((x, i) => `<div class="m-seat idle" data-i="${i}">
+      <div class="m-bubble"><div class="m-dots"><i></i><i></i><i></i></div>
+        <div class="m-res"><span class="meth">${esc(x.method)}</span>${x.spark ? fan(x.spark) : ""}<span class="m-stat">${esc(x.stat)}</span>
+          <span class="m-vote v-${x.vote}">${x.vote}</span>${prevVote[x.who] && prevVote[x.who] !== x.vote ? `<span class="m-chg">첫 결과 ${prevVote[x.who]} → ${x.vote}</span>` : ""}</div></div>
+      ${avatar(x.who, i)}<div class="m-who">${x.who}<small>${esc(x.role)}</small></div></div>`).join("");
+  const seats = [...document.querySelectorAll("#m-seats .m-seat")];
+  const fin = $("m-final"), bars = document.querySelectorAll("#m-tally i"), tt = $("m-tally-text");
+  fin.className = "m-final"; fin.innerHTML = `${R.final}<small>${mWhich === "first" ? "첫 결과" : "최신 결과"}</small>`;
+  bars.forEach(b => b.style.width = "0"); tt.textContent = "투표 중…";
+  const showTally = () => {
+    const t = R.tally; bars[0].style.width = t["매수"] * 20 + "%"; bars[1].style.width = t["보류"] * 20 + "%"; bars[2].style.width = t["매도"] * 20 + "%";
+    tt.textContent = `매수 ${t["매수"]} · 보류 ${t["보류"]} · 매도 ${t["매도"]}  →  결론 ${R.final}`;
+    fin.classList.add("f-" + R.final); fin.classList.add("on");
+  };
+  const gen = ++mGen;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!animate || reduce) { seats.forEach(el => el.className = "m-seat done"); showTally(); }
+  else {
+    seats.forEach((el, i) => {
+      setTimeout(() => { if (gen === mGen) el.className = "m-seat thinking"; }, 400 + i * 900);
+      setTimeout(() => { if (gen === mGen) el.className = "m-seat done"; }, 400 + i * 900 + 1300);
+    });
+    setTimeout(() => { if (gen === mGen) showTally(); }, 400 + 4 * 900 + 1700);
+  }
+  const ch = $("m-change");
+  if (hasLatest) {
+    const diffs = a.latest.analysts.filter(x => (a.first.analysts.find(y => y.who === x.who) || {}).vote !== x.vote);
+    ch.hidden = false;
+    ch.innerHTML = `<h2>첫 결과 → 최신 결과</h2><p class="s-empty">결론 <span class="fin v-${a.first.final}">${a.first.final}</span> → <span class="fin v-${a.latest.final}">${a.latest.final}</span>${a.first.final === a.latest.final ? " (그대로)" : " (바뀜)"}<small>${diffs.length ? "의견이 바뀐 애널리스트: " + diffs.map(x => `${x.who} ${(a.first.analysts.find(y => y.who === x.who) || {}).vote}→${x.vote}`).join(", ") : "5명 모두 의견이 그대로예요"} · 가격 ${a.first.price.toLocaleString("ko-KR")} → ${a.latest.price.toLocaleString("ko-KR")}</small></p>`;
+  } else ch.hidden = true;
+}
+$("m-stocks").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (!b) return; mSel = +b.dataset.i; mWhich = "latest"; renderMeeting(); });
+$("m-tab-first").addEventListener("click", () => { mWhich = "first"; renderMeeting(); });
+$("m-tab-latest").addEventListener("click", () => { mWhich = "latest"; renderMeeting(); });
+$("m-replay").addEventListener("click", () => renderMeeting(true));
+
 function route() {
   const h = location.hash;
-  const simple = h === "#simple" || (h !== "#office" && window.innerWidth < 900);
+  const meeting = h === "#meeting";
+  const simple = !meeting && (h === "#simple" || (h !== "#office" && window.innerWidth < 900));
+  document.getElementById("meeting-view").hidden = !meeting;
   document.getElementById("simple-view").hidden = !simple;
-  document.getElementById("office-view").hidden = simple;
+  document.getElementById("office-view").hidden = simple || meeting;
   if (simple) renderSimple();
+  if (meeting) renderMeeting(true);
 }
 window.addEventListener("hashchange", route);
 
