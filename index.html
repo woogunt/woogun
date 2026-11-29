@@ -581,7 +581,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 .rc-r { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; } .rc-r b { font-weight: 800; white-space: nowrap; }
 .rc-dd2 { font-size: 0.7rem; font-weight: 700; color: var(--accent); background: var(--today); border-radius: 999px; padding: 1px 8px; }
 #r-presets .chip { font-size: 0.82rem; }
-.auto-log{display:flex;flex-direction:column;gap:6px}.al-i{border-radius:10px;padding:8px 10px;background:var(--soft,rgba(127,127,127,.08));display:flex;flex-direction:column;gap:2px;font-size:13px;word-break:break-all}.al-i small{font-weight:600}.al-i.ok small{color:#1a9d5a}.al-i.no small{color:#d9534f}
+.auto-log{display:flex;flex-direction:column;gap:6px}.al-i{border-radius:10px;padding:8px 10px;background:var(--soft,rgba(127,127,127,.08));display:flex;flex-direction:column;gap:2px;font-size:13px;word-break:break-all}.al-i small{font-weight:600}.al-i.ok small{color:#1a9d5a}.al-i.no small{color:#d9534f}.al-i.skip small{color:#8a8f98}
 </style>
 
 </head>
@@ -2382,6 +2382,10 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     const toks = rest.split(/[\s\n]+/).map(s => s.trim()).filter(s => s.length >= 2 && !/^\d+$/.test(s));
     let merchant = toks.length ? toks[toks.length - 1] : '결제';
     if (toks.length > 1 && /(점|지점|매장|센터)$/.test(merchant)) merchant = toks[toks.length - 2] + ' ' + merchant; // 예: GS25 강남점
+    const bar = text.split('\n').map(l => l.trim()).find(l => /\S\s*\|\s*\S/.test(l)); // 토스: "KB국민체크 | 가게이름(일시불)"
+    if (bar) { const m2 = bar.split('|').pop().replace(/\([^)]*\)/g, '').trim(); if (m2.length >= 2) merchant = m2; }
+    const to = text.match(/([가-힣A-Za-z*]{2,10})님?에게\s*[\d,]+\s*원?\s*(보냈|송금|이체)/); if (to) merchant = to[1].replace(/님$/, '') + '에게 송금';
+    merchant = merchant.replace(/\([^)]*\)?/g, '').trim() || '결제';
     if (income || cancel) return { type: 'income', cat: cancel ? '기타 수입' : /급여|월급|상여/.test(text) ? '월급' : '부수입', amount, date, memo: (cancel ? '결제 취소 ' : '') + merchant };
     const g = catGuess(merchant + ' ' + text); return { type: 'spend', group: g.group, cat: g.cat, amount, date, memo: merchant };
   }
@@ -2526,6 +2530,14 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
   function isDupAuto(it, pool) { // 같은 금액·같은 종류가 1분 30초 안에 또 오면 같은 결제로 봄 (카드 앱 + 토스 알림 겹침)
     return pool.some(e => e.amount === it.amount && e.type === it.type && (it.at && e.at ? Math.abs(Date.parse(e.at) - Date.parse(it.at)) <= 90000 : e.date === it.date && (e.memo || '') === (it.memo || '') && it.src === 'photo'));
   }
+  function alertKind(text) { // 결제·입출금 알림만 골라냄. 주식·광고·청구 안내는 건너뜀
+    const t = text || '';
+    if (/매수|매도|체결|주가|현재가|목표가|수익률|평가금|평가손익|올랐|내렸|상승|하락|급등|급락|코스피|코스닥|나스닥|S&P|배당|공모주|청약 경쟁률|환율|시세|\d\s*%\s*(올|내|↑|↓|상승|하락)|[+\-]\d+(\.\d+)?\s*%/.test(t)) return 'stock';
+    if (/최대|혜택|쿠폰|이벤트|당첨|받아가|받으세요|드려요|추천|\(광고\)|광고|무료|할인쿠폰|적립 예정|캐시백 예정/.test(t)) return 'ad';
+    if (/결제\s*예정|청구|납부\s*예정|결제일|명세서|한도/.test(t)) return 'bill';
+    if (/결제|승인|출금|입금|사용|이체|일시불|할부|체크카드|송금|보냈|받았/.test(t)) return 'pay';
+    return 'none';
+  }
   function addAuto(text, src, when) { // 바로 기록. 넣은 건수를 돌려줌
     const at = when ? new Date(when).toISOString() : new Date().toISOString(), d = new Date(at);
     const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -2573,8 +2585,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
       const list = await r.json(); let n = 0; state.inboxSeen = state.inboxSeen || [];
       for (const it of list) {
         if (it.pull_request) continue;
-        if (!state.inboxSeen.includes(it.number)) { const raw = [it.title && it.title !== '결제' ? it.title : '', (it.body || '').trim()].filter(Boolean).join('\n') || it.title || ''; const k = addAuto(raw, 'issue', it.created_at); n += k; state.inboxSeen.push(it.number);
-          state.autoLog = (state.autoLog || []).concat([{ at: it.created_at, raw: raw.slice(0, 160), n: k }]).slice(-20); }
+        if (!state.inboxSeen.includes(it.number)) { const raw = [it.title && it.title !== '결제' ? it.title : '', (it.body || '').trim()].filter(Boolean).join('\n') || it.title || ''; const kind = alertKind(raw), k = kind === 'pay' ? addAuto(raw, 'issue', it.created_at) : 0; n += k; state.inboxSeen.push(it.number);
+          state.autoLog = (state.autoLog || []).concat([{ at: it.created_at, raw: raw.slice(0, 160), n: k, kind }]).slice(-20); }
         ghFetch(cfg, '/issues/' + it.number, 'PATCH', { state: 'closed' }).catch(() => {});
       }
       state.inboxSeen = state.inboxSeen.slice(-300); state.ghIssueErr = 0;
@@ -2681,8 +2693,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     $('auto-body').querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => { try { navigator.clipboard.writeText(b.dataset.copy).then(() => flash('복사했어요'), () => flash('길게 눌러 복사하세요')); } catch (e) { flash('길게 눌러 복사하세요'); } }));
     (function () { const lg = (state.autoLog || []).slice().reverse(), box = $('auto-log');
       if (!lg.length) { box.innerHTML = '<p class="note" style="margin:0">아직 받은 알림이 없어요. 결제했는데도 여기 안 뜨면 단축어 자동화가 실행되지 않은 거예요.</p>'; return; }
-      lg.forEach(x => { const d = new Date(x.at), el = document.createElement('div'); el.className = 'al-i ' + (x.n ? 'ok' : 'no');
-        el.innerHTML = `<small>${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${x.n ? '기록됨' : '금액 못 찾음·중복'}</small><span></span>`; el.querySelector('span').textContent = x.raw; box.appendChild(el); }); })();
+      lg.forEach(x => { const d = new Date(x.at), el = document.createElement('div'); el.className = 'al-i ' + (x.n ? 'ok' : x.kind && x.kind !== 'pay' ? 'skip' : 'no');
+        el.innerHTML = `<small>${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${x.n ? '기록됨' : ({ stock: '주식 알림 · 건너뜀', ad: '광고 · 건너뜀', bill: '청구 안내 · 건너뜀', none: '결제 알림 아님 · 건너뜀' })[x.kind] || '금액 못 찾음·중복'}</small><span></span>`; el.querySelector('span').textContent = x.raw; box.appendChild(el); }); })();
     $('auto-test').addEventListener('input', e => { const r = parseQuick(e.target.value, todayStr()); $('auto-res').textContent = r.length ? r.map(x => `${x.type === 'income' ? '수입' : x.type === 'save' ? '저축' : '지출'} · ${x.memo || x.cat} · ${fmt(x.amount)}원 · ${x.cat || ''}`).join(' / ') : ''; });
     $('auto-add').addEventListener('click', () => { const t = $('auto-test').value.trim(); if (!t) return; const n = addAuto(t, 'paste'); closeSheet('sheetAuto'); flash(n ? `${n}건을 기록했어요` : '금액을 찾지 못했거나 이미 기록된 결제예요'); });
   }
