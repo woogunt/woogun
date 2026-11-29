@@ -20,7 +20,31 @@ BOARD = [  # (심볼, 이름, 단위 표시)
 ISA = [("133690.KS", "TIGER 미국나스닥100", 10), ("360750.KS", "TIGER 미국S&P500", 10),
        ("069500.KS", "KODEX 200", 7), ("229200.KS", "KODEX 코스닥150", 3)]
 PICK_BUDGET, PICK_N = 20, 5
-EXIT_RANK, WARN_DROP = 20, 0.15   # 월중 매도: 순위 20위 밖 / 주의: 200일선 아래 또는 매수 후 고점 대비 -15%
+EXIT_RANK, WARN_DROP = 30, 0.15   # 월중 매도: 순위 30위 밖 (86종목 기준) / 주의: 200일선 아래 또는 매수 후 고점 대비 -15%
+
+def oversold_scan(px):
+    """과매도 추천 (oversold.py 백테스트 근거).
+    추천: RSI14 < 25 이면서 12개월 상승률 상위 30%  → 과거 20거래일 뒤 평균 +6.4% (평소 +2.2%), 오른 비율 65%, 8년간 135번
+    관심: RSI14 < 30 이면서 12개월 상승률 플러스      → 과거 20거래일 뒤 평균 +3.0% (평소 +2.2%), 오른 비율 59%
+    12개월 하락 중인 종목의 과매도는 평소보다 나을 게 없어서 뺀다."""
+    st = px[list(STOCKS)]
+    d = st.diff(); up = d.clip(lower=0).ewm(alpha=1/14, adjust=False).mean(); dn = (-d.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
+    rsi = (100 - 100 / (1 + up / dn)).iloc[-1]
+    mom = (st.iloc[-22] / st.iloc[-252] - 1)
+    pct = mom.rank(pct=True)
+    ma200 = st.rolling(200).mean().iloc[-1]
+    rows = []
+    for sym in STOCKS:
+        r, m = rsi.get(sym), mom.get(sym)
+        if pd.isna(r) or pd.isna(m): continue
+        grade = "추천" if (r < 25 and pct[sym] > .7) else "관심" if (r < 30 and m > 0) else None
+        if grade:
+            last = st[sym].dropna()
+            rows.append(dict(sym=sym, name=STOCKS[sym], market=market_of(sym), grade=grade, rsi=float(r), mom=float(m),
+                             mom_pct=float(pct[sym]), gap200=float(last.iloc[-1] / ma200[sym] - 1), r5=float(last.iloc[-1] / last.iloc[-6] - 1)))
+    rows.sort(key=lambda x: (x["grade"] != "추천", x["rsi"]))
+    near = sorted(((sym, float(rsi[sym])) for sym in STOCKS if not pd.isna(rsi.get(sym)) and mom.get(sym, -1) > 0 and sym not in {r["sym"] for r in rows}), key=lambda x: x[1])[:3]
+    return dict(list=rows, near=[dict(sym=a, name=STOCKS[a], rsi=b) for a, b in near])
 
 def live_book():
     """이번 달 첫 거래일부터 오늘까지 규칙을 그대로 따라가 현재 보유 종목과 월중 신호를 계산한다.
@@ -96,7 +120,7 @@ if __name__ == "__main__":
     etf = {sym: dict(name=n, index=i, **trend(px, sym)) for sym, (n, i) in ETFS.items()}
     out = dict(
         generated=dt.datetime.now(dt.timezone.utc).isoformat(), data_until=str(px.index[-1].date()),
-        book=live_book(), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
+        book=live_book(), oversold=oversold_scan(px), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
         isa=[dict(sym=s, name=n, man=m) for s, n, m in ISA], pick_budget=PICK_BUDGET, pick_n=PICK_N,
         rules=dict(buy=f"매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 일반 계좌에서는 매수 후보 {PICK_N}개를 같은 금액으로 맞춰 보유.",
                    sell=f"매달 첫 거래일에 다시 고르고, 월중에는 순위 {EXIT_RANK}위 밖으로 밀리면 매도 신호, 그 빈자리에 조건을 맞는 다음 종목을 매수 신호.",
@@ -113,4 +137,5 @@ if __name__ == "__main__":
     b = out["book"]
     print(f"보유 ({b['month_start']} 매수 기준):", [(h["name"], f"{h['chg']:+.1%}", h["rank"], h["warn"]) for h in b["hold"]])
     print("이번 달 월중 신호:", [(e["date"], e["kind"], e["name"], e["why"]) for e in b["events"]] or "없음")
+    print("과매도:", [(o["grade"], o["name"], round(o["rsi"]), f"{o['mom']:+.0%}") for o in out["oversold"]["list"]] or "없음", "| 근접:", [(n["name"], round(n["rsi"])) for n in out["oversold"]["near"]])
     print("다음 정기 매수 후보:", [STOCKS[s] for s in buy3], f"(각 {PICK_BUDGET / PICK_N:g}만원)")
