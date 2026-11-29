@@ -256,6 +256,20 @@
 
 
   /* ===== 애널리스트 회의 ===== */
+  .m-ask { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .m-ask label { font-family: var(--font-display); font-size: 16px; }
+  .m-ask-row { display: flex; gap: 8px; }
+  .m-ask input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+  .m-ask input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .m-ask button { font: inherit; font-size: 15px; color: #FFFFFF; background: #E2667F; border: 0; border-radius: 12px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+  .m-ask button:disabled { opacity: .55; cursor: not-allowed; }
+  .m-ask button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  .m-ask-note { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .m-reqs { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+  .m-reqs li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .m-reqs .st { font-size: 12px; border-radius: 6px; padding: 0 7px; background: var(--soft); color: var(--muted); }
+  .m-reqs .st.done { background: #D9F4E5; color: #1E7A48; } .m-reqs .st.fail { background: #FFE3E7; color: #B4233A; }
+  .m-reqs small { color: var(--muted); font-variant-numeric: tabular-nums; }
   .meeting { max-width: 1180px; margin: 0 auto; padding-block: 16px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
   .m-nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .m-stocks { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -380,6 +394,15 @@
     </div>
     <nav class="m-nav"><a class="viewlink pill" href="#simple">간단히 보기</a><a class="viewlink pill" href="#office">오피스</a></nav>
   </header>
+  <form class="m-ask" id="m-ask" autocomplete="off">
+    <label for="m-ask-input">애널리스트에게 물어볼 종목</label>
+    <div class="m-ask-row">
+      <input id="m-ask-input" name="q" type="text" maxlength="40" placeholder="예: SK하이닉스, 005930, 테슬라, NVDA" required>
+      <button type="submit" id="m-ask-btn">물어보기</button>
+    </div>
+    <p class="m-ask-note" id="m-ask-note">적어 두면 다음 평일 점검(30분~1시간 안)에 5명이 분석해서 회의 결과를 올리고 알림으로 알려 줘요.</p>
+    <ul class="m-reqs" id="m-reqs" aria-label="물어본 기록"></ul>
+  </form>
   <div class="m-stocks" id="m-stocks" role="tablist" aria-label="물어본 종목"></div>
   <div class="m-bar">
     <div class="m-tabs" role="tablist" aria-label="결과 선택">
@@ -1088,6 +1111,51 @@ $("m-stocks").addEventListener("click", e => { const b = e.target.closest("butto
 $("m-tab-first").addEventListener("click", () => { mWhich = "first"; renderMeeting(); });
 $("m-tab-latest").addEventListener("click", () => { mWhich = "latest"; renderMeeting(); });
 $("m-replay").addEventListener("click", () => renderMeeting(true));
+
+/* ---- 종목 물어보기 (db: requests 컬렉션) ---- */
+(async () => {
+  const form = $("m-ask"), input = $("m-ask-input"), btn = $("m-ask-btn"), note = $("m-ask-note"), list = $("m-reqs");
+  const defaultNote = note.textContent;
+  let db = null;
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) {
+    btn.disabled = true; input.disabled = true;
+    note.textContent = "이 화면에서는 저장할 수 없어요. claude.ai에서 로그인한 상태로 열거나, 채팅에서 종목을 물어봐 주세요.";
+    return;
+  }
+  const label = { "대기": "분석 대기", "완료": "분석 완료", "못 찾음": "못 찾음" };
+  const timer = setTimeout(() => { if (!list.childElementCount) note.textContent = defaultNote + " (기록을 아직 불러오지 못했어요)"; }, 10000);
+  db.collection("requests").orderBy("at", "desc").limit(12).onSnapshot(snap => {
+    clearTimeout(timer);
+    list.textContent = "";
+    for (const d of snap.docs) {
+      const r = d.data() || {};
+      const li = document.createElement("li");
+      const st = document.createElement("span");
+      st.className = "st" + (r.status === "완료" ? " done" : r.status === "못 찾음" ? " fail" : "");
+      st.textContent = label[r.status] || "분석 대기";
+      const q = document.createElement("b"); q.textContent = String(r.name || r.q || "");
+      const meta = document.createElement("small");
+      const when = r.at ? fmtKst(Date.parse(r.at)) : "";
+      meta.textContent = r.status === "완료" ? `${when} 요청 · 결론 ${r.final || ""}` : r.status === "못 찾음" ? `${when} 요청 · ${r.note || "종목을 찾지 못했어요"}` : `${when} 요청 · 다음 점검 ${(() => { const n = nextCheck(Date.now()); return n ? fmtKst(n) : ""; })()}에 분석`;
+      li.append(st, q, meta);
+      list.append(li);
+    }
+  }, () => { clearTimeout(timer); note.textContent = "기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."; });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const q = input.value.trim().slice(0, 40);
+    if (!q) return;
+    btn.disabled = true;
+    try {
+      await db.collection("requests").add({ q, at: new Date().toISOString(), status: "대기" });
+      input.value = "";
+      note.textContent = `"${q}" 접수했어요. 다음 점검 때 5명이 분석해요.`;
+    } catch (err) {
+      note.textContent = err && err.code === "quota_exceeded" ? "저장 공간이 가득 찼어요. 채팅에서 정리해 달라고 말씀해 주세요." : "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+    } finally { btn.disabled = false; }
+  });
+})();
 
 function route() {
   const h = location.hash;

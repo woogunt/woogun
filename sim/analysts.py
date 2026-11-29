@@ -86,12 +86,44 @@ def analyze(sym, name=None, seed=None):
                 tally={BUY: nb, HOLD: 5 - nb - ns, SELL: ns}, final=final,
                 rule="5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류")
 
+def resolve(q, by_name=False):
+    """'삼성전자', '005930', 'AAPL', '애플' 같은 입력을 Yahoo 심볼로 바꾼다. 못 찾으면 None."""
+    import re, requests
+    q = q.strip()
+    for sym, nm in STOCKS.items():
+        if q.replace(" ", "").lower() in (nm.replace(" ", "").lower(), sym.lower(), sym.split(".")[0].lower()):
+            return sym, nm
+    cands = []
+    if re.fullmatch(r"\d{6}", q): cands = [q + ".KS", q + ".KQ"]
+    elif not by_name and re.fullmatch(r"[A-Za-z][A-Za-z.\-]{0,5}", q): cands = [q.upper().replace(".", "-")]
+    if not cands and re.fullmatch(r"[A-Za-z0-9 .&'\-]+", q):   # 영문 회사 이름: 이름에 그 단어가 들어간 결과만
+        try:
+            r = requests.get("https://query1.finance.yahoo.com/v1/finance/search", params={"q": q, "quotesCount": 5, "newsCount": 0},
+                             headers={"User-Agent": "Mozilla/5.0"}, timeout=15).json()
+            key = q.lower().replace(" ", "")
+            cands = [x["symbol"] for x in r.get("quotes", []) if x.get("quoteType") == "EQUITY"
+                     and key in (x.get("shortname", "") + x.get("longname", "")).lower().replace(" ", "")]
+        except Exception:
+            cands = []
+    for c in cands:
+        try:
+            s, meta = fetch(c, "5d")
+            if len(s.dropna()): return c, STOCKS.get(c) or meta.get("shortName") or meta.get("longName") or c
+        except Exception:
+            continue
+    if not by_name and cands and re.fullmatch(r"[A-Za-z]+", q) and len(q) > 2:
+        return resolve(q, by_name=True)   # 티커가 아니면 회사 이름으로 한 번 더
+    return None
+
 def load():
     try: return json.loads(ASKS.read_text())
     except Exception: return []
 
 if __name__ == "__main__":
     cmd, sym = sys.argv[1], sys.argv[2]
+    if cmd == "resolve":
+        r = resolve(sym)
+        print(json.dumps(dict(sym=r[0], name=r[1]) if r else dict(error="못 찾음"), ensure_ascii=False)); sys.exit(0 if r else 1)
     name = sys.argv[3] if len(sys.argv) > 3 else None
     res = analyze(sym, name)
     if cmd == "ask":
