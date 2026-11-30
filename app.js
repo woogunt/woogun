@@ -278,7 +278,7 @@
   let artifactBackend = null; // claude.ai 링크(아티팩트)의 공유 저장소
   async function sync() {
     if (artifactBackend) return artifactBackend;
-    if (!syncMod) syncMod = await import("./sync.js?v=2026113006184"); // 버전 표시로 예전 저장본 대신 새 파일
+    if (!syncMod) syncMod = await import("./sync.js?v=2026113006215"); // 버전 표시로 예전 저장본 대신 새 파일
     await syncMod.init();
     return syncMod;
   }
@@ -687,7 +687,7 @@
   const provName = (prov) => (window.MAP_KR.locations.find((l) => l.id === prov) || {}).name || prov;
   const sggName = (code) => ((SGG[PROV_OF_CODE[code]] || []).find(([c]) => c === code) || [])[1] || code;
 
-  // 가본 구: 지도에 표시했거나 사진을 넣은 곳. photo = 그 구의 가장 최근 사진
+  // 가본 구: 지도에 표시했거나 사진을 넣은 곳. photo = 그 구의 대표 사진(직접 고른 것, 없으면 가장 최근)
   function districtState() {
     const visitedSet = new Set(visited("d-").map((p) => p.id.slice(2)));
     const photo = new Map();
@@ -695,7 +695,8 @@
       if (typeof p.place !== "string" || !p.place.startsWith("d-") || !safeImg(p.src)) continue;
       const code = p.place.slice(2);
       visitedSet.add(code);
-      if (!photo.has(code)) photo.set(code, p.src);
+      const cur = photo.get(code);
+      if (!cur || (p.coverAt || 0) > (cur.coverAt || 0)) photo.set(code, p);
     }
     return { visited: visitedSet, photo };
   }
@@ -720,8 +721,9 @@
       let fill = "";
       if (st.photo) {
         const pid = `ph${++patSeq}`;
-        defs += `<pattern id="${pid}" patternUnits="userSpaceOnUse"><image href="${st.photo}" preserveAspectRatio="xMidYMid slice" /></pattern>`;
-        fill = `style="fill:url(#${pid})" data-ph="${pid}"`;
+        const fr = st.photo.frame;
+        defs += `<pattern id="${pid}" patternUnits="userSpaceOnUse"><image href="${st.photo.src}" preserveAspectRatio="${fr && fr.a ? "none" : "xMidYMid slice"}" /></pattern>`;
+        fill = `style="fill:url(#${pid})" data-ph="${pid}" ${fr && fr.a ? `data-fr="${esc([fr.x, fr.y, fr.z, fr.a].map(Number).join(","))}"` : ""}`;
       }
       return `<path d="${l.path}" class="${st.on ? "on" : ""} ${st.photo ? "photo" : ""}" ${fill} ${action ? `data-action="${action}" data-v="${esc(l.id)}"` : ""}><title>${esc(label(l))}</title></path>`;
     }).join("");
@@ -734,10 +736,116 @@
       let b;
       try { b = path.getBBox(); } catch { return; }
       if (!b.width) return;
-      pat.setAttribute("x", b.x); pat.setAttribute("y", b.y);
-      pat.setAttribute("width", b.width); pat.setAttribute("height", b.height);
       const img = pat.querySelector("image");
-      img.setAttribute("width", b.width); img.setAttribute("height", b.height);
+      const fr = path.dataset.fr ? path.dataset.fr.split(",").map(Number) : null;
+      if (!fr || fr.some((n) => !isFinite(n))) {
+        pat.setAttribute("x", b.x); pat.setAttribute("y", b.y);
+        pat.setAttribute("width", b.width); pat.setAttribute("height", b.height);
+        img.setAttribute("x", 0); img.setAttribute("y", 0);
+        img.setAttribute("width", b.width); img.setAttribute("height", b.height);
+        return;
+      }
+      const r = frameRect(b, { x: fr[0], y: fr[1], z: fr[2], a: fr[3] });
+      // 사진이 모양보다 작아도 반복되지 않게, 모양+사진을 다 덮는 크기로
+      const px = Math.min(b.x, r.x), py = Math.min(b.y, r.y);
+      const pw = Math.max(b.x + b.width, r.x + r.w) - px, ph = Math.max(b.y + b.height, r.y + r.h) - py;
+      pat.setAttribute("x", px); pat.setAttribute("y", py); pat.setAttribute("width", pw); pat.setAttribute("height", ph);
+      img.setAttribute("x", r.x - px); img.setAttribute("y", r.y - py); img.setAttribute("width", r.w); img.setAttribute("height", r.h);
+    });
+  }
+  // 사진 배치: 모양을 꽉 채우는 크기 × z, 가운데에서 (x, y)만큼 이동 (모양 크기 대비 비율)
+  function frameRect(b, f) {
+    const a = f.a || 1;
+    const s0 = Math.max(b.width / a, b.height); // 사진 높이 (꽉 채우는 기준)
+    const h = s0 * (f.z || 1), w = h * a;
+    return { x: b.x + (b.width - w) / 2 + (f.x || 0) * b.width, y: b.y + (b.height - h) / 2 + (f.y || 0) * b.height, w, h };
+  }
+
+  // ---- 지도 모양에 맞게 사진 위치/크기 맞추기 ----
+  async function openFramer(code) {
+    const prov = PROV_OF_CODE[code];
+    const m = window.MAP_SGG && window.MAP_SGG[prov];
+    const loc = m && m.locations.find((x) => x.id === code);
+    const pics = state.photos.filter((p) => p.place === `d-${code}` && safeImg(p.src));
+    if (!loc || !pics.length) return;
+    let cur = districtState().photo.get(code) || pics[0];
+    let f = null;
+    const box = document.createElement("div");
+    box.className = "framer";
+    box.innerHTML = `<div class="framer-head"><button class="btn" data-f="cancel">취소</button><b>사진 위치 맞추기</b><button class="btn primary" data-f="save">저장</button></div>
+      <div class="framer-stage"><svg class="framer-svg" viewBox="${m.viewBox}">
+        <defs><clipPath id="frClip"><path d="${loc.path}" /></clipPath></defs>
+        <image class="fr-ghost" preserveAspectRatio="none" opacity=".35" />
+        <g clip-path="url(#frClip)"><image class="fr-img" preserveAspectRatio="none" /></g>
+        <path class="fr-outline" d="${loc.path}" />
+      </svg></div>
+      <p class="framer-tip">한 손가락으로 끌어서 옮기고, 두 손가락으로 벌리거나 오므려서 크기를 바꿔요.<br>흐리게 보이는 부분은 모양 밖이라 잘려요.</p>
+      <div class="framer-zoom"><span>－</span><input type="range" min="50" max="400" step="1" data-f="zoom" aria-label="사진 크기" /><span>＋</span></div>
+      <div class="framer-btns"><button class="btn" data-f="reset">처음대로</button></div>
+      ${pics.length > 1 ? `<div class="framer-pics">${pics.map((p) => `<img src="${p.src}" data-pid="${esc(p.id)}" alt="" />`).join("")}</div>` : ""}`;
+    document.body.appendChild(box);
+    const svg = $(".framer-svg", box), outline = $(".fr-outline", box);
+    const imgs = [$(".fr-img", box), $(".fr-ghost", box)];
+    const zoomEl = $("[data-f=zoom]", box);
+    const b = outline.getBBox();
+    const pad = Math.max(b.width, b.height) * 0.35;
+    svg.setAttribute("viewBox", `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`);
+    const aspectOf = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im.naturalWidth / im.naturalHeight || 1); im.onerror = () => res(1); im.src = src; });
+    const draw = () => {
+      const r = frameRect(b, f);
+      for (const im of imgs) { im.setAttribute("x", r.x); im.setAttribute("y", r.y); im.setAttribute("width", r.w); im.setAttribute("height", r.h); }
+      zoomEl.value = Math.round(f.z * 100);
+    };
+    async function pick(p) {
+      cur = p;
+      for (const im of imgs) im.setAttribute("href", p.src);
+      const a = await aspectOf(p.src);
+      f = p.frame && p.frame.a ? { ...p.frame, a } : { x: 0, y: 0, z: 1, a };
+      $$(".framer-pics img", box).forEach((el) => el.classList.toggle("on", el.dataset.pid === p.id));
+      draw();
+    }
+    await pick(cur);
+    const clampZ = (z) => Math.min(4, Math.max(0.5, z));
+    // 손가락 끌기 / 두 손가락 확대
+    const pts = new Map();
+    let last = null;
+    const unitsPerPx = () => { const ctm = svg.getScreenCTM(); return ctm ? 1 / ctm.a : 1; };
+    const stage = $(".framer-stage", box);
+    stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = null; });
+    stage.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId)) return;
+      e.preventDefault();
+      const prev = pts.get(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) {
+        const k = unitsPerPx();
+        f.x += ((e.clientX - prev.x) * k) / b.width; f.y += ((e.clientY - prev.y) * k) / b.height;
+      } else if (pts.size === 2) {
+        const [p1, p2] = [...pts.values()];
+        const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+        if (last) f.z = clampZ(f.z * (d / last));
+        last = d;
+      }
+      draw();
+    });
+    const up = (e) => { pts.delete(e.pointerId); last = null; };
+    stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+    stage.addEventListener("wheel", (e) => { e.preventDefault(); f.z = clampZ(f.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); draw(); }, { passive: false });
+    box.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+    zoomEl.addEventListener("input", () => { f.z = clampZ(zoomEl.value / 100); draw(); });
+    box.addEventListener("click", async (e) => {
+      const t = e.target.closest("[data-f], [data-pid]");
+      if (!t) return;
+      if (t.dataset.pid) { const p = pics.find((x) => x.id === t.dataset.pid); if (p) pick(p); return; }
+      const act = t.dataset.f;
+      if (act === "reset") { f = { x: 0, y: 0, z: 1, a: f.a }; draw(); }
+      else if (act === "cancel") box.remove();
+      else if (act === "save") {
+        const frame = { x: +f.x.toFixed(4), y: +f.y.toFixed(4), z: +f.z.toFixed(3), a: +f.a.toFixed(4) };
+        box.remove();
+        await store.update("photos", cur.id, { frame, coverAt: Date.now() });
+        toast("사진 위치를 저장했어요.");
+      }
     });
   }
 
@@ -1485,6 +1593,7 @@
         return `<div class="card district-head">
             <div class="district-shape">${districtSVG(code)}</div>
             <div class="stack" style="gap:8px">
+              ${pics.length ? `<button class="btn" data-action="photo-frame" data-v="${esc(code)}">✋ 사진 위치 맞추기</button>` : ""}
               <div class="muted small">${esc(provName(PROV_OF_CODE[code]))}</div>
               <button class="btn ${ds.visited.has(code) ? "primary" : ""}" data-action="place" data-id="d-${code}" ${pics.length ? "disabled" : ""}>
                 ${ds.visited.has(code) ? "♥ 가본 곳" : "가본 곳으로 표시"}</button>
@@ -2068,6 +2177,7 @@
 
     region: (el) => openPage("region", el.dataset.v),
     district: (el) => openPage("district", el.dataset.v),
+    "photo-frame": (el) => openFramer(el.dataset.v),
     "place-photo": async (el) => {
       const code = el.dataset.v;
       const files = await pickImages({ multiple: true });
