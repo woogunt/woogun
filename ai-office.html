@@ -1127,7 +1127,7 @@ function renderMeeting(animate = true) {
       <div><small>손익</small><b class="${cls}">${P.pnl >= 0 ? "+" : "−"}${f(Math.abs(P.pnl))} (${P.pnl >= 0 ? "+" : "−"}${Math.abs(P.pnl_pct * 100).toFixed(1)}%)</b></div>
       <div><small>방어선</small><b>${f(P.defense)}</b></div>
       <p class="stance">보유자 관점: <b>${esc(P.stance)}</b>${P.breached ? ` <span class="s-tag sell">방어선 아래</span>` : ""}</p>
-      <p class="why">방어선 = ${esc(P.defense_why)}. 과거 2년 흐름이 이어진다고 가정하면 60거래일 안에 방어선에 닿을 확률 ${(P.p_touch_def * 100).toFixed(0)}%, 평단 아래로 갈 확률 ${(P.p_below_avg * 100).toFixed(0)}%.</p>`;
+      <p class="why">방어선 = ${esc(P.defense_why)}. 과거 2년 흐름이 이어진다고 가정하면 60거래일 안에 방어선에 닿을 확률 ${(P.p_touch_def * 100).toFixed(0)}%, ${P.p_recover != null ? `평단까지 한 번이라도 회복할 확률 ${(P.p_recover * 100).toFixed(0)}%` : `평단 아래로 갈 확률 ${(P.p_below_avg * 100).toFixed(0)}%`}.${P.estimated ? " 수량·평단은 스크린샷 수익률로 추정한 값이에요." : ""}</p>`;
   } else pos.hidden = true;
   const ch = $("m-change");
   if (hasLatest) {

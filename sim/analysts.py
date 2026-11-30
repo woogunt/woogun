@@ -88,6 +88,7 @@ def analyze(sym, name=None, seed=None, hold=None):
                rule="5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류")
     if hold and hold.get("qty") and hold.get("avg"):
         res["position"] = position(last, float(hold["qty"]), float(hold["avg"]), atr, x, final, rng, hold.get("defense"))
+        if hold.get("estimated"): res["position"]["estimated"] = True
     return res
 
 def position(last, qty, avg, atr, x, final, rng, custom=None):
@@ -102,11 +103,12 @@ def position(last, qty, avg, atr, x, final, rng, custom=None):
     else:
         defense, why = stop, "손절 참고선(현재가 − 2×평균 변동폭) · 손실이 더 커지지 않게 하는 선"
     paths = np.cumsum(x[rng.integers(0, len(x), size=(4000, 60))], axis=1)
-    low = last * np.exp(paths.min(axis=1))
+    low = last * np.exp(paths.min(axis=1)); high = last * np.exp(paths.max(axis=1))
     stance = {BUY: "보유 · 추가 매수도 고려할 만함", SELL: "정리 검토", HOLD: "보유 유지 · 방어선 아래로 마감하면 정리 검토"}[final]
     return dict(qty=qty, avg=avg, cost=qty * avg, value=qty * last, pnl=qty * (last - avg), pnl_pct=last / avg - 1,
                 defense=float(defense), defense_why=why, breached=bool(last < defense),
-                p_touch_def=float((low < defense).mean()), p_below_avg=float((low < avg).mean()), stance=stance)
+                p_touch_def=float((low < defense).mean()), p_below_avg=float((low < avg).mean()) if last >= avg else None,
+                p_recover=float((high >= avg).mean()) if last < avg else None, stance=stance)
 
 def resolve(q, by_name=False):
     """'삼성전자', '005930', 'AAPL', '애플' 같은 입력을 Yahoo 심볼로 바꾼다. 못 찾으면 None."""
@@ -180,4 +182,4 @@ if __name__ == "__main__":
     if "position" in res:
         p = res["position"]
         print(f"  보유 {p['qty']:g}주 · 평단 {p['avg']:,.2f} · 손익 {p['pnl']:+,.2f} ({p['pnl_pct']:+.1%}) · 방어선 {p['defense']:,.2f} ({p['defense_why']})"
-              f" · 60거래일 안 방어선 닿을 확률 {p['p_touch_def']:.0%}, 평단 아래 {p['p_below_avg']:.0%} → {p['stance']}")
+              f" · 60거래일 안 방어선 닿을 확률 {p['p_touch_def']:.0%}, " + (f"평단 아래 {p['p_below_avg']:.0%}" if p['p_below_avg'] is not None else f"평단 회복 {p['p_recover']:.0%}") + f" → {p['stance']}")
