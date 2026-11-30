@@ -459,6 +459,8 @@ body.reordering { cursor: grabbing; }
 }
 .c2-num { align-self: center; font-size: 15px; font-weight: 700; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; font-variant-numeric: tabular-nums; }
 .c2.sun .c2-num { color: #e5484d; } .c2.sat .c2-num { color: #3b6fe0; }
+.c2-hol { display: block; font-size: 9.5px; font-weight: 700; color: #e5484d; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -2px; }
+.pill2.hol { background: #ffe3e3; color: #d63a3f; }
 .c2.other { opacity: .35; }
 .c2.today .c2-num { background: #1d1d22; color: #fff; }
 .c2.sel { background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 1.5px rgba(29,29,34,.15); }

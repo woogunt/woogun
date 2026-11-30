@@ -278,7 +278,7 @@
   let artifactBackend = null; // claude.ai 링크(아티팩트)의 공유 저장소
   async function sync() {
     if (artifactBackend) return artifactBackend;
-    if (!syncMod) syncMod = await import("./sync.js?v=2026112723563"); // 버전 표시로 예전 저장본 대신 새 파일
+    if (!syncMod) syncMod = await import("./sync.js?v=2026113006184"); // 버전 표시로 예전 저장본 대신 새 파일
     await syncMod.init();
     return syncMod;
   }
@@ -501,6 +501,61 @@
     return list.sort((a, b) => a.date - b.date);
   }
   const upcomingAnniv = (count) => anniversaries().filter((a) => a.date >= today()).slice(0, count);
+  // ---- 법정 공휴일 (대체공휴일 자동 계산) ----
+  // 음력 명절은 양력 날짜표: [설날, 부처님오신날, 추석]
+  const LUNAR = {
+    2024: ["2024-02-10", "2024-05-15", "2024-09-17"], 2025: ["2025-01-29", "2025-05-05", "2025-10-06"],
+    2026: ["2026-02-17", "2026-05-24", "2026-09-25"], 2027: ["2027-02-07", "2027-05-13", "2027-09-15"],
+    2028: ["2028-01-27", "2028-05-02", "2028-10-03"], 2029: ["2029-02-13", "2029-05-20", "2029-09-22"],
+    2030: ["2030-02-03", "2030-05-09", "2030-09-12"], 2031: ["2031-01-23", "2031-05-28", "2031-10-01"],
+    2032: ["2032-02-11", "2032-05-16", "2032-09-19"],
+  };
+  // 선거일 등 그 해에만 쉬는 날
+  const EXTRA_HOL = { "2024-04-10": "국회의원 선거", "2024-10-01": "국군의 날", "2025-01-27": "임시공휴일", "2025-06-03": "대통령 선거", "2026-06-03": "지방선거", "2028-04-12": "국회의원 선거", "2030-06-12": "지방선거" };
+  const holCache = {};
+  function holidaysOf(y) {
+    if (holCache[y]) return holCache[y];
+    const h = new Map();
+    const add = (k, name) => { if (!h.has(k)) h.set(k, name); else if (!h.get(k).includes(name)) h.set(k, h.get(k) + "·" + name); };
+    const fixed = [["01-01", "신정"], ["03-01", "삼일절"], ["05-05", "어린이날"], ["06-06", "현충일"], ["08-15", "광복절"], ["10-03", "개천절"], ["10-09", "한글날"], ["12-25", "성탄절"]];
+    for (const [md, n] of fixed) add(`${y}-${md}`, n);
+    const lunar = LUNAR[y];
+    const blocks = [];
+    if (lunar) {
+      for (const [i, n] of [[0, "설날"], [2, "추석"]]) {
+        const c = parse(lunar[i]); const days = [-1, 0, 1].map((o) => ymd(addDays(c, o)));
+        blocks.push({ days, name: n });
+      }
+      add(lunar[1], "부처님오신날");
+    }
+    for (const k in EXTRA_HOL) if (k.startsWith(y + "-")) add(k, EXTRA_HOL[k]);
+    // 명절 연휴(전날~다음날) 먼저 넣고, 겹치는지 보려고 원래 공휴일 목록 저장
+    const base = new Map(h);
+    for (const b of blocks) for (const k of b.days) add(k, b.name);
+    const isHol = (k) => h.has(k);
+    const nextFree = (k, skipSat) => { let d = addDays(parse(k), 1); while (isHol(ymd(d)) || d.getDay() === 0 || (skipSat && d.getDay() === 6)) d = addDays(d, 1); return ymd(d); };
+    // 설날·추석: 연휴가 일요일이나 다른 공휴일과 겹치면 연휴 다음 첫 평일
+    for (const b of blocks) {
+      if (b.days.some((k) => parse(k).getDay() === 0 || base.has(k))) add(nextFree(b.days[2], false), "대체공휴일(" + b.name + ")");
+    }
+    // 삼일절·어린이날·광복절·개천절·한글날·부처님오신날·성탄절: 토/일요일이나 다른 공휴일과 겹치면 다음 첫 평일
+    const subs = ["03-01", "05-05", "08-15", "10-03", "10-09", "12-25"].map((md) => `${y}-${md}`);
+    if (lunar) subs.push(lunar[1]);
+    for (const k of new Set(subs)) {
+      const wd = parse(k).getDay();
+      // 설날·추석 연휴와 겹친 날은 위에서 연휴 대체공휴일 하나로 처리됨
+      if (blocks.some((b) => b.days.includes(k))) continue;
+      const overlap = (base.get(k) || "").includes("·");
+      if (wd === 0 || wd === 6 || overlap) {
+        const nm = (base.get(k) || "").split("·")[0];
+        add(nextFree(k, true), "대체공휴일(" + nm + ")");
+      }
+    }
+    holCache[y] = h;
+    return h;
+  }
+  const holidayOn = (k) => holidaysOf(+k.slice(0, 4)).get(k) || "";
+
   function specialDays() {
     const m = new Map(anniversaries().map((a) => [ymd(a.date), a.label]));
     m.set(state.profile.start, "처음 만난 날");
@@ -818,7 +873,7 @@
         cells += "<span></span>".repeat(first);
         for (let d = 1; d <= days; d++) {
           const k = ymd(new Date(y, m, d)); const wd = (first + d - 1) % 7;
-          const cls = [wd === 0 && "sun", wd === 6 && "sat", d === t.getDate() && "today", (ev.has(k) || special.has(k)) && "heart"].filter(Boolean).join(" ");
+          const cls = [(wd === 0 || holidayOn(k)) && "sun", wd === 6 && !holidayOn(k) && "sat", d === t.getDate() && "today", (ev.has(k) || special.has(k)) && "heart"].filter(Boolean).join(" ");
           cells += `<span class="${cls}" data-action="cal-open" data-v="${k}">${d}</span>`;
         }
         return `<div class="today-photo" ${bgStyle(bg)}><div class="wd">${WD[t.getDay()]}요일</div><div class="d">${t.getDate()}</div></div>
@@ -1295,9 +1350,10 @@
           const d = addDays(startD, i); const k = ymd(d);
           const evs = evBy[k] || [];
           const ph = showPhotos && phBy[k] && phBy[k][0];
+          const hol = holidayOn(k);
           const cls = ["c2", d.getMonth() !== m && "other", k === t && "today", k === sel && "sel",
-            d.getDay() === 0 && "sun", d.getDay() === 6 && "sat"].filter(Boolean).join(" ");
-          let body = "";
+            (d.getDay() === 0 || hol) && "sun", d.getDay() === 6 && !hol && "sat"].filter(Boolean).join(" ");
+          let body = hol ? `<span class="c2-hol">${esc(hol.replace(/^대체공휴일.*/, "대체공휴일"))}</span>` : "";
           if (special.has(k)) body += `<span class="ev anniv">♥ ${esc(special.get(k))}</span>`;
           if (ph) body += `<span class="c2-photo" ${bgStyle(ph.src)}>${evs.length ? `<i class="c2-dot ${ownerOf(evs[0])}"></i>` : ""}</span>`;
           else {
@@ -1314,6 +1370,7 @@
         const selDiary = state.diary.filter((x) => x.date === sel);
         const ownerLabel = (o) => (o === "both" ? "우리" : nameOf(o));
         const list = [
+          ...(holidayOn(sel) ? [`<div class="day-item"><span class="pill2 hol">공휴일</span><span class="grow">${esc(holidayOn(sel))}</span></div>`] : []),
           ...(special.has(sel) ? [`<div class="day-item anniv"><span class="pill2 anniv">기념일</span><span class="grow">♥ ${esc(special.get(sel))}</span></div>`] : []),
           ...selEvents.map((e) => `<button class="day-item" data-action="event-edit" data-id="${esc(e.id)}">
               <span class="pill2 ${ownerOf(e)}">${esc(ownerLabel(ownerOf(e)))}</span>
