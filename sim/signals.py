@@ -49,9 +49,9 @@ def oversold_scan(px):
 def ask_updates():
     """물어본 종목(asks.json)을 애널리스트 5명이 다시 분석: 첫 결과와 최신 결과를 함께 담는다."""
     import analysts
-    rows = []
+    rows = []; holds = analysts.load_holds()
     for a in analysts.load():
-        try: latest = analysts.analyze(a["sym"], a["name"])
+        try: latest = analysts.analyze(a["sym"], a["name"], hold=holds.get(a["sym"]))
         except Exception as e: latest = dict(error=str(e))
         rows.append(dict(sym=a["sym"], name=a["name"], first=a["first"], latest=latest))
     return rows

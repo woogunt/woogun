@@ -12,6 +12,7 @@ from universe import STOCKS, market_of
 
 HERE = pathlib.Path(__file__).parent
 ASKS = HERE / "asks.json"
+HOLDS = HERE / "holds.json"   # 보유 수량·평단: 저장소에 올리지 않음 (.gitignore). 원본은 페이지 저장소(db)의 asks/<심볼>.hold
 BUY, HOLD, SELL = "매수", "보류", "매도"
 
 def rsi(s, n=14):
@@ -25,7 +26,7 @@ def universe_mom():
     except Exception:
         return pd.Series(dtype=float)
 
-def analyze(sym, name=None, seed=None):
+def analyze(sym, name=None, seed=None, hold=None):
     s, meta = fetch(sym, "10y"); s = s.dropna()
     if len(s) < 300: raise ValueError(f"{sym}: 거래 기록이 너무 짧음 ({len(s)}일)")
     name = name or STOCKS.get(sym) or meta.get("shortName") or sym
@@ -81,10 +82,27 @@ def analyze(sym, name=None, seed=None):
 
     nb, ns = sum(a["vote"] == BUY for a in out), sum(a["vote"] == SELL for a in out)
     final = BUY if nb > ns and nb >= 3 else SELL if ns > nb and ns >= 3 else HOLD
-    return dict(sym=sym, name=name, market=market_of(sym), price=last, currency=meta.get("currency"),
-                at=dt.datetime.now(dt.timezone.utc).isoformat(), analysts=out,
-                tally={BUY: nb, HOLD: 5 - nb - ns, SELL: ns}, final=final,
-                rule="5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류")
+    res = dict(sym=sym, name=name, market=market_of(sym), price=last, currency=meta.get("currency"),
+               at=dt.datetime.now(dt.timezone.utc).isoformat(), analysts=out,
+               tally={BUY: nb, HOLD: 5 - nb - ns, SELL: ns}, final=final,
+               rule="5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류")
+    if hold and hold.get("qty") and hold.get("avg"):
+        res["position"] = position(last, float(hold["qty"]), float(hold["avg"]), atr, x, final, rng)
+    return res
+
+def position(last, qty, avg, atr, x, final, rng):
+    """보유자 관점: 손익, 방어선(이 아래로 마감하면 정리 검토), 60거래일 안에 방어선·평단에 닿을 확률(과거 2년 흐름 가정)."""
+    stop = last - 2 * atr                      # 호길의 손절 참고선
+    if last > avg:
+        defense, why = max(avg, stop), ("평단" if avg >= stop else "손절 참고선(현재가 − 2×평균 변동폭)") + " · 수익을 지키는 선"
+    else:
+        defense, why = stop, "손절 참고선(현재가 − 2×평균 변동폭) · 손실이 더 커지지 않게 하는 선"
+    paths = np.cumsum(x[rng.integers(0, len(x), size=(4000, 60))], axis=1)
+    low = last * np.exp(paths.min(axis=1))
+    stance = {BUY: "보유 · 추가 매수도 고려할 만함", SELL: "정리 검토", HOLD: "보유 유지 · 방어선 아래로 마감하면 정리 검토"}[final]
+    return dict(qty=qty, avg=avg, cost=qty * avg, value=qty * last, pnl=qty * (last - avg), pnl_pct=last / avg - 1,
+                defense=float(defense), defense_why=why, breached=bool(last < defense),
+                p_touch_def=float((low < defense).mean()), p_below_avg=float((low < avg).mean()), stance=stance)
 
 def resolve(q, by_name=False):
     """'삼성전자', '005930', 'AAPL', '애플' 같은 입력을 Yahoo 심볼로 바꾼다. 못 찾으면 None."""
@@ -119,16 +137,41 @@ def load():
     try: return json.loads(ASKS.read_text())
     except Exception: return []
 
+def load_holds():
+    try: h = json.loads(HOLDS.read_text())
+    except Exception: h = {}
+    for a in load():                       # db에서 받아 asks.json에 hold가 들어온 경우(예약 실행)도 함께
+        if a.get("hold"): h.setdefault(a["sym"], a["hold"])
+    return h
+
+def save_hold(sym, hold):
+    h = {}
+    try: h = json.loads(HOLDS.read_text())
+    except Exception: pass
+    h[sym] = hold; HOLDS.write_text(json.dumps(h, ensure_ascii=False, indent=1))
+
 if __name__ == "__main__":
-    cmd, sym = sys.argv[1], sys.argv[2]
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("sym"); ap.add_argument("name", nargs="?")
+    ap.add_argument("--qty", type=float); ap.add_argument("--avg", type=float)
+    A = ap.parse_args(); cmd, sym = A.cmd, A.sym
+    hold = dict(qty=A.qty, avg=A.avg) if A.qty and A.avg else None
     if cmd == "resolve":
         r = resolve(sym)
         print(json.dumps(dict(sym=r[0], name=r[1]) if r else dict(error="못 찾음"), ensure_ascii=False)); sys.exit(0 if r else 1)
-    name = sys.argv[3] if len(sys.argv) > 3 else None
-    res = analyze(sym, name)
+    name = A.name
+    asks = load(); prev = next((a for a in asks if a["sym"] == sym), None)
+    if hold: save_hold(sym, hold)
+    if cmd == "hold" and not prev: sys.exit(f"{sym}: 먼저 ask 하세요")
+    res = analyze(sym, name or (prev or {}).get("name"), hold=hold or load_holds().get(sym))
     if cmd == "ask":
-        asks = [a for a in load() if a["sym"] != sym]
-        asks.insert(0, dict(sym=sym, name=res["name"], first=res))
+        asks = [a for a in asks if a["sym"] != sym]
+        first = {k: v for k, v in res.items() if k != "position"}   # 첫 결과에는 보유 정보를 넣지 않음
+        asks.insert(0, dict(sym=sym, name=res["name"], first=first))
         ASKS.write_text(json.dumps(asks[:12], ensure_ascii=False, indent=1))
     print(f"{res['name']} ({sym}) {res['price']:,.2f} {res['currency']} → 결론 {res['final']}  {res['tally']}")
     for a in res["analysts"]: print(f"  {a['who']} [{a['role']}] {a['vote']} — {a['stat']}")
+    if "position" in res:
+        p = res["position"]
+        print(f"  보유 {p['qty']:g}주 · 평단 {p['avg']:,.2f} · 손익 {p['pnl']:+,.2f} ({p['pnl_pct']:+.1%}) · 방어선 {p['defense']:,.2f} ({p['defense_why']})"
+              f" · 60거래일 안 방어선 닿을 확률 {p['p_touch_def']:.0%}, 평단 아래 {p['p_below_avg']:.0%} → {p['stance']}")

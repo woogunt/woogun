@@ -1,2 +1,4 @@
 sim/data/
 __pycache__/
+sim/holds.json
+sim/signals.json
