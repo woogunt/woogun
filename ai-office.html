@@ -264,7 +264,7 @@
   .m-ask button { font: inherit; font-size: 15px; color: #FFFFFF; background: #E2667F; border: 0; border-radius: 12px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
   .m-ask button:disabled { opacity: .55; cursor: not-allowed; }
   .m-ask button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
-  .m-ask-hold input { flex: 1 1 0; }
+  .m-ask-hold input { flex: 1 1 0; min-width: 0; }
   @media (max-width: 560px) { .m-ask-hold { flex-wrap: wrap; } .m-ask-hold input { flex: 1 1 40%; } .m-ask-hold button { flex: 1 1 100%; } }
   .m-pos { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 16px; }
   .m-pos h2 { grid-column: 1 / -1; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
@@ -411,6 +411,7 @@
     <div class="m-ask-row m-ask-hold">
       <input id="m-ask-qty" name="qty" type="number" inputmode="decimal" min="0" step="any" placeholder="보유 수량 (선택)" aria-label="보유 수량">
       <input id="m-ask-avg" name="avg" type="number" inputmode="decimal" min="0" step="any" placeholder="평단 (선택 · 미국은 달러, 국내는 원)" aria-label="평단">
+      <input id="m-ask-def" name="defense" type="text" maxlength="12" placeholder="방어선 (선택 · 가격 또는 '평단')" aria-label="방어선">
       <button type="submit" id="m-ask-btn">물어보기</button>
     </div>
     <p class="m-ask-note" id="m-ask-note">적어 두면 다음 점검(아침 7:23, 국장 9·12·15시, 미장 23:43·00:33)에 5명이 분석해서 회의 결과를 올리고 알림으로 알려 줘요.</p>
@@ -1162,7 +1163,7 @@ $("m-replay").addEventListener("click", () => renderMeeting(true));
       const st = document.createElement("span");
       st.className = "st" + (r.status === "완료" ? " done" : r.status === "못 찾음" ? " fail" : "");
       st.textContent = label[r.status] || "분석 대기";
-      const q = document.createElement("b"); q.textContent = String(r.name || r.q || "") + (r.qty && r.avg ? ` · ${r.qty}주 @${r.avg}` : "");
+      const q = document.createElement("b"); q.textContent = String(r.name || r.q || "") + (r.qty && r.avg ? ` · ${r.qty}주 @${r.avg}` : "") + (r.defense ? ` · 방어선 ${r.defense === "avg" ? "평단" : r.defense}` : "");
       const meta = document.createElement("small");
       const when = r.at ? fmtKst(Date.parse(r.at)) : "";
       meta.textContent = r.status === "완료" ? `${when} 요청 · 결론 ${r.final || ""}` : r.status === "못 찾음" ? `${when} 요청 · ${r.note || "종목을 찾지 못했어요"}` : `${when} 요청 · 다음 점검 ${(() => { const n = nextCheck(Date.now()); return n ? fmtKst(n) : ""; })()}에 분석`;
@@ -1176,11 +1177,15 @@ $("m-replay").addEventListener("click", () => renderMeeting(true));
     if (!q) return;
     const qty = parseFloat($("m-ask-qty").value), avg = parseFloat($("m-ask-avg").value);
     const hasHold = qty > 0 && avg > 0;
+    const dRaw = $("m-ask-def").value.trim(), dNum = parseFloat(dRaw);
+    const defense = dRaw === "" ? null : /평단|avg/i.test(dRaw) ? "avg" : dNum > 0 ? dNum : undefined;
+    if (defense === undefined) { note.textContent = "방어선은 가격(숫자)이나 '평단'으로 적어 주세요."; return; }
+    if (defense !== null && !hasHold) { note.textContent = "방어선은 보유 수량과 평단을 함께 적을 때만 쓸 수 있어요."; return; }
     if (($("m-ask-qty").value || $("m-ask-avg").value) && !hasHold) { note.textContent = "보유 수량과 평단은 둘 다 적거나 둘 다 비워 주세요."; return; }
     btn.disabled = true;
     try {
-      await db.collection("requests").add({ q, at: new Date().toISOString(), status: "대기", ...(hasHold ? { qty, avg } : {}) });
-      input.value = ""; $("m-ask-qty").value = ""; $("m-ask-avg").value = "";
+      await db.collection("requests").add({ q, at: new Date().toISOString(), status: "대기", ...(hasHold ? { qty, avg } : {}), ...(defense !== null ? { defense } : {}) });
+      input.value = ""; $("m-ask-qty").value = ""; $("m-ask-avg").value = ""; $("m-ask-def").value = "";
       note.textContent = `"${q}"${hasHold ? ` (${qty}주, 평단 ${avg})` : ""} 접수했어요. 다음 점검 때 5명이 분석해요.`;
     } catch (err) {
       note.textContent = err && err.code === "quota_exceeded" ? "저장 공간이 가득 찼어요. 채팅에서 정리해 달라고 말씀해 주세요." : "저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.";

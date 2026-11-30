@@ -87,13 +87,17 @@ def analyze(sym, name=None, seed=None, hold=None):
                tally={BUY: nb, HOLD: 5 - nb - ns, SELL: ns}, final=final,
                rule="5명 중 3명 이상이 같은 쪽이면 그 결정, 아니면 보류")
     if hold and hold.get("qty") and hold.get("avg"):
-        res["position"] = position(last, float(hold["qty"]), float(hold["avg"]), atr, x, final, rng)
+        res["position"] = position(last, float(hold["qty"]), float(hold["avg"]), atr, x, final, rng, hold.get("defense"))
     return res
 
-def position(last, qty, avg, atr, x, final, rng):
+def position(last, qty, avg, atr, x, final, rng, custom=None):
     """보유자 관점: 손익, 방어선(이 아래로 마감하면 정리 검토), 60거래일 안에 방어선·평단에 닿을 확률(과거 2년 흐름 가정)."""
     stop = last - 2 * atr                      # 호길의 손절 참고선
-    if last > avg:
+    if custom == "avg":
+        defense, why = avg, "직접 정한 방어선: 평단"
+    elif isinstance(custom, (int, float)) and custom > 0:
+        defense, why = float(custom), "직접 정한 방어선"
+    elif last > avg:
         defense, why = max(avg, stop), ("평단" if avg >= stop else "손절 참고선(현재가 − 2×평균 변동폭)") + " · 수익을 지키는 선"
     else:
         defense, why = stop, "손절 참고선(현재가 − 2×평균 변동폭) · 손실이 더 커지지 않게 하는 선"
@@ -154,8 +158,10 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument("cmd"); ap.add_argument("sym"); ap.add_argument("name", nargs="?")
     ap.add_argument("--qty", type=float); ap.add_argument("--avg", type=float)
+    ap.add_argument("--defense", help="방어선: avg(평단) 또는 가격. 비우면 규칙대로")
     A = ap.parse_args(); cmd, sym = A.cmd, A.sym
     hold = dict(qty=A.qty, avg=A.avg) if A.qty and A.avg else None
+    if hold and A.defense: hold["defense"] = "avg" if A.defense == "avg" else float(A.defense)
     if cmd == "resolve":
         r = resolve(sym)
         print(json.dumps(dict(sym=r[0], name=r[1]) if r else dict(error="못 찾음"), ensure_ascii=False)); sys.exit(0 if r else 1)
