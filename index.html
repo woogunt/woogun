@@ -700,6 +700,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
       </div>
 
       <div class="stack" style="gap:8px">
+        <div class="seg seg2" role="tablist" aria-label="월급 입력 방식"><button role="tab" type="button" data-mode="net">세후(실수령)로 입력</button><button role="tab" type="button" data-mode="gross">세전으로 입력</button></div>
         <label class="label" for="salary" id="salaryLabel">실수령 월급</label>
         <div class="salary-input">
           <input id="salary" inputmode="numeric" autocomplete="off" placeholder="0">
@@ -966,7 +967,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
       }
       // 기본틀 비율을 한 번 바로 적용 (이후 사용자가 바꾼 비율은 유지)
       if (!s.preset2) { state.cats = fromPreset('mine'); state.spill = 0; state.preset2 = true; state.updatedAt = Math.max(state.updatedAt || 0, 1795498300000); /* 기본틀 적용 시점: 이후 다른 기기에서 바꾼 값이 있으면 그게 우선 */ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-      state.gross = {}; state.inputMode = 'net'; // 월급은 세후(실수령)로만 입력, 세전은 자동 추정
+      if (!state.gross || typeof state.gross !== 'object') state.gross = {}; state.inputMode = state.inputMode === 'gross' ? 'gross' : 'net';
       if (savedYear !== Y0) state.month = new Date().getMonth();
     }
   } catch (e) {}
@@ -974,7 +975,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
