@@ -130,7 +130,7 @@ if __name__ == "__main__":
     etf = {sym: dict(name=n, index=i, **trend(px, sym)) for sym, (n, i) in ETFS.items()}
     out = dict(
         generated=dt.datetime.now(dt.timezone.utc).isoformat(), data_until=str(px.index[-1].date()),
-        book=live_book(), oversold=oversold_scan(px), asks=ask_updates(), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
+        book=live_book(), oversold=oversold_scan(px), asks=ask_updates(), recs=__import__("recommend").run(), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
         isa=[dict(sym=s, name=n, man=m) for s, n, m in ISA], pick_budget=PICK_BUDGET, pick_n=PICK_N,
         rules=dict(buy=f"매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 일반 계좌에서는 매수 후보 {PICK_N}개를 같은 금액으로 맞춰 보유.",
                    sell=f"매달 첫 거래일에 다시 고르고, 월중에는 순위 {EXIT_RANK}위 밖으로 밀리면 매도 신호, 그 빈자리에 조건을 맞는 다음 종목을 매수 신호.",

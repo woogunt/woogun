@@ -280,6 +280,16 @@
   .a-acct h2 { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .a-acct h2 em { font-style: normal; font-family: var(--font-body); font-size: 14px; font-variant-numeric: tabular-nums; }
 
+
+  .rec-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .rec-row:first-child { border-top: 0; }
+  .rec-who { font-family: var(--font-display); font-size: 16px; line-height: 1.2; }
+  .rec-who small { display: block; font-family: var(--font-body); font-size: 11px; color: var(--muted); }
+  .rec-body { min-width: 0; font-size: 13px; }
+  .rec-picks { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; }
+  .rec-stat { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .tag-short { background: #FFE9D2; color: #A2530F; } .tag-long { background: #E6DEFB; color: #4B3A8C; }
+
   /* ===== 애널리스트 회의 ===== */
   .m-ask { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .m-ask label { font-family: var(--font-display); font-size: 16px; }
@@ -433,8 +443,12 @@
     <a class="h-tile t-signal" href="#simple"><span class="h-k">오늘의 신호</span><b id="h-sig">-</b><small id="h-sig-sub">개별 종목 매수·매도 · 과매도 추천</small></a>
     <a class="h-tile t-meet" href="#meeting"><span class="h-k">애널리스트 회의</span><b id="h-meet">-</b><small id="h-meet-sub">종목 물어보기 · 5명 투표</small></a>
     <a class="h-tile t-assets" href="#assets"><span class="h-k">내 자산</span><b id="h-assets">-</b><small id="h-assets-sub">ISA · 연금저축 · IRP · 일반 계좌</small></a>
-    <a class="h-tile t-office" href="#office"><span class="h-k">AI 오피스</span><b>직원 5명</b><small>계획 · 시장판 · 시뮬레이션</small></a>
+    <a class="h-tile t-office" href="#office"><span class="h-k">AI 오피스</span><b>직원 7명</b><small>단타 팀 4 · 장투 팀 3</small></a>
   </nav>
+  <section class="s-card" aria-labelledby="h-rec-h">
+    <h2 id="h-rec-h">오늘의 직원 추천 <span>과거에 평소보다 나았던 규칙만</span></h2>
+    <div id="h-recs"></div>
+  </section>
   <section class="s-card" id="h-watch" aria-labelledby="h-watch-h">
     <h2 id="h-watch-h">내 보유 한눈에 <span>애널리스트 결론 · 방어선</span></h2>
     <div class="s-table" id="h-holds"></div>
@@ -513,6 +527,10 @@
     <nav class="m-nav"><a class="viewlink pill" href="#home">홈</a><a class="viewlink pill" href="#meeting">분석 회의</a></nav>
   </header>
   <section class="s-card s-hero" id="s-new" aria-label="새 신호"></section>
+  <section class="s-card" aria-labelledby="s-rec-h">
+    <h2 id="s-rec-h">직원 추천 <span>단타 4명(5거래일) · 장투 3명(3개월) · 매일 갱신</span></h2>
+    <div id="s-recs"></div>
+  </section>
   <section class="s-card" aria-labelledby="s-ask-h">
     <h2 id="s-ask-h">물어본 종목 <span>애널리스트 5명 투표 · 누르면 회의 보기</span></h2>
     <div class="s-table" id="s-asks"></div>
@@ -547,34 +565,36 @@
 <script>
 const MARKET = (() => { try { return JSON.parse(document.getElementById("market-data").textContent.replace(/<!--\/?MARKET-DATA-->/g, "")); } catch { return {}; } })();
 const BUY_NAMES = (MARKET.picks || []).map(r => r.name).join(", ") || "후보 계산 중";
+const RECS = (MARKET.recs && MARKET.recs.staff) || [];
+const REC = n => { const r = RECS.find(x => x.name === n); if (!r) return "오늘 추천 계산 중"; return r.picks.length ? `오늘 추천: ${r.picks.map(p => p.name).join(", ")}` : "오늘은 조건에 맞는 종목 없음"; };
+const RULE = n => (RECS.find(x => x.name === n) || {}).rule || "";
 const TEAMS = [
   {
-    id: "trading", name: "트레이딩 팀", dot: "#5CC9A0",
+    id: "trading", name: "단타 팀", dot: "#5CC9A0",
     wall: "#CDEFE2", wallTrim: "#B4E2D0", floor: "#F6E3C8", floorLine: "#EBD2B0",
-    width: 640,
+    width: 920,
     members: [
-      { name: "호길", role: "주식 트레이더", shirt: "#7EB6F2", hair: "short", hairColor: "#3B2B24",
-        duty: "장이 열리면 주문을 넣고, 보유 종목의 손절·익절 라인을 지키며 포지션을 관리해요.",
-        order: `ISA 담당. 매달 첫 거래일 10시에 나스닥100 10만, S&P500 10만, 코스피200 7만, 코스닥150 3만원 적립. 팔지 않음.` },
-      { name: "대길", role: "주식 트레이더", shirt: "#FFB570", hair: "spiky", hairColor: "#2C2430",
-        duty: "분석 팀의 매수·매도 신호를 받아 실제 주문으로 옮기고, 체결 내역을 매일 정리해요.",
-        order: `일반 계좌 담당. 매달 첫 거래일에 후보 5개(${BUY_NAMES})를 4만원씩 맞추고, 빠진 종목은 매도. 미국 주식은 소수점 매수.` },
+      { name: "호길", role: "단타 · 눌림목", shirt: "#7EB6F2", hair: "short", hairColor: "#3B2B24",
+        duty: "강한 종목이 2~3일 급하게 빠졌을 때 사서 5거래일 들고 가요.", order: `${RULE("호길")}. ${REC("호길")}.` },
+      { name: "대길", role: "단타 · 급락 반등", shirt: "#FFB570", hair: "spiky", hairColor: "#2C2430",
+        duty: "추세가 살아 있는 종목이 일주일에 10% 넘게 빠지면 반등을 노려요.", order: `${RULE("대길")}. ${REC("대길")}.` },
+      { name: "도윤", role: "단타 · 연속 하락", shirt: "#8FD6C9", hair: "part", hairColor: "#2E2A35",
+        duty: "강한 종목이 3일 연속 빠지고 RSI가 낮아지면 들어가요.", order: `${RULE("도윤")}. ${REC("도윤")}.` },
+      { name: "하린", role: "단타 · 깊은 과매도", shirt: "#C9B8F5", hair: "bob", hairColor: "#3B2A24",
+        duty: "드물게 오는 깊은 과매도만 노려요. 기회는 적지만 확률이 가장 높아요.", order: `${RULE("하린")}. ${REC("하린")}.` },
     ],
   },
   {
-    id: "analysis", name: "주가 분석 팀", dot: "#B49CF2",
+    id: "analysis", name: "장투 팀", dot: "#B49CF2",
     wall: "#E6DEFB", wallTrim: "#D6CAF5", floor: "#FBE0E4", floorLine: "#F1CBD1",
     width: 920,
     members: [
-      { name: "호성", role: "주가 전망 분석", shirt: "#9ED98B", hair: "part", hairColor: "#4A3328",
-        duty: "실적·금리·업황 자료를 모아 종목별 주가 전망 리포트를 만들어요.",
-        order: `하루 3번 지수·환율·금리를 확인하고, 각 지수가 200일 평균선 위인지 아래인지 보고.` },
-      { name: "성호", role: "매수·매도 판단", shirt: "#F79AB8", hair: "curly", hairColor: "#33262A",
-        duty: "전망 리포트와 차트를 보고 지금 살지, 팔지, 기다릴지를 결정해요.",
-        order: `하루 3번 보유 종목을 점검. 순위 30위 밖이면 매도 지시, 200일선 아래나 고점 대비 −15%면 주의만. 평일 장중엔 매시간 과매도 종목도 찾음. ISA 지수 ETF는 팔지 않음.` },
-      { name: "미나", role: "매수·매도 추천", shirt: "#FFD86E", hair: "bob", hairColor: "#5A3A2C",
-        duty: "판단 결과를 쉬운 말로 정리해 추천 종목과 이유를 트레이딩 팀에 전달해요.",
-        order: `다음 첫 거래일 후보: ${BUY_NAMES}. 월중에도 보유 종목이 순위 30위 밖이면 매도, 빈자리엔 다음 종목 매수 신호를 알림으로 보냄.` },
+      { name: "호성", role: "장투 · 추세 숨 고르기", shirt: "#9ED98B", hair: "part", hairColor: "#4A3328",
+        duty: "바닥에서 크게 올라온 종목이 잠시 쉬어 갈 때 사서 3개월 들고 가요.", order: `${RULE("호성")}. ${REC("호성")}.` },
+      { name: "성호", role: "장투 · 신고가 근처", shirt: "#F79AB8", hair: "curly", hairColor: "#33262A",
+        duty: "52주 고점 근처에서 추세가 오르는 종목을 사서 3개월 들고 가요.", order: `${RULE("성호")}. ${REC("성호")}.` },
+      { name: "미나", role: "장투 · 강한 종목 눌림", shirt: "#FFD86E", hair: "bob", hairColor: "#5A3A2C",
+        duty: "12개월 동안 강했던 종목이 잠깐 눌렸을 때 사서 3개월 들고 가요.", order: `${RULE("미나")}. ${REC("미나")}.` },
     ],
   },
 ];
@@ -785,11 +805,11 @@ function buildRoom(t) {
   let back = "", mid = "", front = "", people = "";
   const W = t.width;
   if (t.id === "trading") {
-    back += windowAt(150, 46, 130, 100) + tickerBoard(350, 58, 220) + clock(W - 40, 40);
+    back += windowAt(190, 46, 130, 100) + tickerBoard(420, 58, 260) + clock(W - 40, 40);
     back += bookshelf(66, WALL + 22);
-    const xs = [250, 460];
+    const xs = [210, 390, 570, 750];
     t.members.forEach((m, i) => { mid += desk(xs[i], deskTop, t.id, i); people += person(m, xs[i], i); });
-    front += plant(W - 44, H - 34, 0.9);
+    front += plant(W - 36, H - 34, 0.8);
   } else {
     back += whiteboard(330, 40, 180, 110) + windowAt(640, 46, 120, 100) + clock(240, 60);
     back += bookshelf(66, WALL + 22);
@@ -1097,6 +1117,18 @@ function nextCheck(now) {
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sp = (v, d = 1) => `<span class="${v > 0 ? "up" : v < 0 ? "down" : "flat"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(d)}%</span>`;
+function recsHTML() {
+  const R = RECS;
+  if (!R.length) return `<p class="s-empty">추천을 계산하는 중이에요.</p>`;
+  return R.map(r => {
+    const t = r.stats, d = r.edge;
+    const picks = r.picks.length ? r.picks.map(p => `<span class="chip buy" title="${esc(p.market)} · RSI14 ${p.rsi14.toFixed(0)} · 200일선 ${(p.gap200 * 100).toFixed(0)}%">${esc(p.name)}</span>`).join("") : `<span class="chip">오늘은 없음</span>`;
+    return `<div class="rec-row"><div class="rec-who">${esc(r.name)}<small class="chip ${r.style === "단타" ? "tag-short" : "tag-long"}">${r.style} ${r.hold}일</small></div>
+      <div class="rec-body"><div class="rec-picks">${picks}</div>
+      <div class="rec-stat">${esc(r.rule)} · 과거 ${t.n}번 평균 ${sp(t.avg)} (평소 ${sp(t.base)}) · 오른 비율 ${(t.win * 100).toFixed(0)}%</div></div></div>`;
+  }).join("");
+}
+
 function renderSimple() {
   const M = MARKET, book = M.book || {}, os = M.oversold || {}, osl = os.list || [];
   const nx = nextCheck(Date.now());
@@ -1119,6 +1151,7 @@ function renderSimple() {
     return `<a class="s-row" href="#meeting" data-ask="${i}"><span class="nm">${esc(a.name)}${L.position ? `<small>${L.position.qty}주 ${sp(L.position.pnl_pct)}</small>` : ""}<small>첫 결과 ${a.first.final}${L !== a.first ? (L.final === a.first.final ? " · 그대로" : " · 바뀜") : ""}</small></span><span class="v"><span class="fin v-${L.final}">${L.final}</span></span><span class="r">${L.tally["매수"]}·${L.tally["보류"]}·${L.tally["매도"]}</span></a>`; }).join("")
     || `<p class="s-empty">아직 없어요.<small>채팅에서 종목을 물어보면 5명이 분석해서 여기에 올려요.</small></p>`;
   document.querySelectorAll("#s-asks [data-ask]").forEach(el => el.addEventListener("click", () => { mSel = +el.dataset.ask; mWhich = "latest"; }));
+  $("s-recs").innerHTML = recsHTML();
   const watch = osl.filter(o => o.grade !== "추천");
   $("s-os").innerHTML = (rec.length ? rec : []).concat(watch).map(o => `<div class="s-row"><span class="nm">${esc(o.name)}<small>${o.grade} · ${o.market}</small></span><span class="v">RSI ${o.rsi.toFixed(0)}</span><span class="r">${sp(o.r5)} 5일</span></div>`).join("")
     || `<p class="s-empty">지금 과매도 종목은 없어요.<small>${(os.near || []).length ? "RSI 낮은 순: " + os.near.map(n => `${esc(n.name)} ${n.rsi.toFixed(0)}`).join(", ") : ""}</small></p>`;
@@ -1284,6 +1317,7 @@ function renderHome() {
     return `<a class="s-row" href="#meeting" data-ask="${asks.indexOf(a)}"><span class="nm">${esc(a.name)}${P.breached ? `<span class="s-warns"><span class="s-warn">⚠ 방어선 아래</span></span>` : ""}</span><span class="v">${sp(P.pnl_pct)}</span><span class="r"><span class="fin v-${L.final}">${L.final}</span></span></a>`;
   }).join("") || `<p class="s-empty">등록된 보유 종목이 없어요.</p>`;
   document.querySelectorAll("#h-holds [data-ask]").forEach(el => el.addEventListener("click", () => { mSel = +el.dataset.ask; mWhich = "latest"; }));
+  $("h-recs").innerHTML = recsHTML();
   if (ACCOUNTS) { const t = ACCOUNTS.reduce((s, a) => s + (a.total || 0), 0); $("h-assets").textContent = wonFull(t); }
 }
 function renderAssets() {
