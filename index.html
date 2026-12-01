@@ -2596,7 +2596,9 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
   }
 
   // ── 고정지출·정기결제 ──
-  var rKind = 'save';
+  var rKind = 'save', rPresetAcc = null;
+  function rAccFor(name) { const map = [[/청년|미래적금/, 'youth'], [/청약|주택/, 'house'], [/ISA|isa|ETF|etf|주식|투자|펀드/, 'isa'], [/IRP|irp/, 'irp'], [/연금|연저펀/, 'pension'], [/비상금/, 'emer'], [/파킹|CMA|cma/, 'park']];
+    for (const [re, k] of map) if (re.test(name)) return accForType(k); return accForType('save'); }
   function runRecurring() {
     const now = new Date(), y = now.getFullYear(), m = now.getMonth(), key = ymKey(y, m), n = daysIn(y, m); let added = 0;
     (state.recurring || []).forEach(r => {
@@ -2621,7 +2623,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     const box = $('r-presets'); box.innerHTML = '';
     RECUR_PRESETS()[rKind].forEach(([name, v, amt]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = name;
       b.addEventListener('click', () => { $('r-name').value = name; if (amt && !$('r-amount').value) $('r-amount').value = fmt(amt);
-        if (rKind === 'save') { const id = accForType(v); renderRecur(); $('r-acc').value = id; } else { const o = [...$('r-cat').options].find(o => o.value.endsWith('|' + v)); if (o) $('r-cat').value = o.value; }
+        if (rKind === 'save') rPresetAcc = { name, id: accForType(v) }; else { const o = [...$('r-cat').options].find(o => o.value.endsWith('|' + v)); if (o) $('r-cat').value = o.value; }
         if (!$('r-day').value) $('r-day').focus(); else $('r-amount').focus(); });
       box.appendChild(b); });
   }
@@ -2637,7 +2639,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
       const list = box.querySelector('.rc-list');
       items.slice(0, 6).forEach(({ r, dd }) => { const [ic, bg] = r.kind === 'save' ? ['🐷', '#E8F7EF'] : CAT_ICON({ type: 'spend', cat: r.cat });
         const el = document.createElement('div'); el.className = 'rc-row';
-        el.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? lgAccName(r.account) : r.cat}</small></span><span class="rc-r"><b>${fmt(r.amount)}원</b><small class="rc-dd2">${dd === 0 ? '오늘' : 'D-' + dd}</small></span>`;
+        el.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? '저축·투자' : r.cat}</small></span><span class="rc-r"><b>${fmt(r.amount)}원</b><small class="rc-dd2">${dd === 0 ? '오늘' : 'D-' + dd}</small></span>`;
         el.querySelector('b').textContent = r.name; list.appendChild(el); });
       if (items.length > 6) list.insertAdjacentHTML('beforeend', `<p class="note" style="margin:6px 0 0">외 ${items.length - 6}건</p>`);
     }
@@ -2650,7 +2652,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     if (!rs.length) box.innerHTML = '<p class="note empty">아직 등록한 고정지출이 없어요.</p>';
     rs.map(r => Object.assign({ r }, nextDue(r))).sort((a, b) => a.d - b.d).forEach(({ r, d, dd }) => {
       const el = document.createElement('div'); el.className = 'recur-i';
-      el.innerHTML = `<span class="rc-dd">${dd === 0 ? '오늘' : 'D-' + dd}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? '저축 · ' + lgAccName(r.account) : r.cat}</small></span><span class="tx-a">${fmt(r.amount)}원</span><button class="del" type="button" aria-label="삭제">×</button>`;
+      el.innerHTML = `<span class="rc-dd">${dd === 0 ? '오늘' : 'D-' + dd}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? '저축·투자' : r.cat}</small></span><span class="tx-a">${fmt(r.amount)}원</span><button class="del" type="button" aria-label="삭제">×</button>`;
       el.querySelector('b').textContent = r.name; let armedR = false; const del = el.querySelector('.del');
       del.addEventListener('click', () => { if (!armedR) { armedR = true; del.textContent = '삭제?'; del.classList.add('armed'); setTimeout(() => { armedR = false; del.textContent = '×'; del.classList.remove('armed'); }, 2500); return; }
         state.recurring = rs.filter(x => x.id !== r.id); save(); renderRecur(); appRender(); });
@@ -2658,7 +2660,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     });
     document.querySelectorAll('[data-rkind]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rkind === rKind)));
     renderRecurPresets();
-    $('r-cat-box').hidden = rKind === 'save'; $('r-acc-box').hidden = rKind !== 'save';
+    $('r-cat-box').hidden = rKind === 'save'; $('r-acc-box').hidden = true;
     if (!$('r-cat').options.length) $('r-cat').innerHTML = Object.entries(L_SPEND()).map(([g, o]) => `<optgroup label="${o.name}">${o.cats.map(c => `<option value="${g}|${c}">${c}</option>`).join('')}</optgroup>`).join('');
     const accs = state.sim.accounts || []; $('r-acc').innerHTML = accs.map(a => `<option value="${a.id}"></option>`).join(''); $('r-acc').querySelectorAll('option').forEach((o, i) => o.textContent = lgAccName(accs[i].id));
   }
@@ -2669,7 +2671,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     const name = $('r-name').value.trim(), amount = parseNum($('r-amount').value), day = Math.min(31, Math.max(1, parseNum($('r-day').value)));
     if (!name || !amount || !parseNum($('r-day').value)) { flash('이름, 금액, 결제일을 모두 적어 주세요'); return; }
     const r = { id: newId(), name, amount, day, kind: rKind, since: ymKey(new Date().getFullYear(), new Date().getMonth()) };
-    if (rKind === 'save') { r.account = $('r-acc').value; if (!r.account) { flash('계좌를 먼저 추가해 주세요'); return; } } else { const [g, c] = $('r-cat').value.split('|'); r.group = g; r.cat = c; }
+    if (rKind === 'save') { r.account = rPresetAcc && rPresetAcc.name === name ? rPresetAcc.id : rAccFor(name); rPresetAcc = null; } else { const [g, c] = $('r-cat').value.split('|'); r.group = g; r.cat = c; }
     state.recurring = (state.recurring || []).concat(r); $('r-name').value = ''; $('r-amount').value = ''; $('r-day').value = '';
     save(); runRecurring(); renderRecur(); appRender(); flash(`‘${name}’을 매월 ${day}일에 기록할게요`);
   });
