@@ -257,7 +257,7 @@
 
 
   /* ===== 홈 · 내 자산 ===== */
-  .home, .assets { max-width: 760px; margin: 0 auto; padding-block: 18px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+  .home, .assets, .alerts { max-width: 760px; margin: 0 auto; padding-block: 18px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
   .h-eyebrow { margin: 0; font-size: 12px; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
   .h-title { font-family: var(--font-display); font-weight: 400; font-size: 34px; margin: 0; line-height: 1.15; }
   .h-market { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -277,6 +277,24 @@
   .a-total div small { display: block; font-size: 12px; color: var(--muted); }
   .a-total div b { font-family: var(--font-display); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; }
   .a-acct { margin-top: 12px; }
+  .t-alerts { background: #DCEBFF; grid-column: 1 / -1; min-height: 0; }
+  .t-alerts b { font-size: clamp(17px, 4.6vw, 21px); white-space: normal; }
+  .h-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #E2667F; color: #FFFFFF; font-family: var(--font-body); font-size: 12px; vertical-align: 2px; }
+  .al-day { margin: 10px 2px 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .al-item { border-top: 1px solid var(--line); padding: 10px 0; }
+  .al-item:first-child { border-top: 0; }
+  .al-item summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 2px 10px; }
+  .al-item summary::-webkit-details-marker { display: none; }
+  .al-time { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600; }
+  .al-time small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+  .al-title { min-width: 0; font-size: 14.5px; }
+  .al-title.new::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #E2667F; margin-right: 6px; vertical-align: 1px; }
+  .al-title .al-none { color: var(--muted); }
+  .al-body { margin: 8px 0 0 62px; white-space: pre-wrap; font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+  @media (max-width: 520px) { .al-body { margin-left: 0; } }
+  .al-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+  .al-filter button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+  .al-filter button[aria-pressed="true"] { background: #3E3550; color: #FFFFFF; border-color: #3E3550; }
   .a-acct h2 { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .a-acct h2 em { font-style: normal; font-family: var(--font-body); font-size: 14px; font-variant-numeric: tabular-nums; }
 
@@ -440,6 +458,7 @@
   </header>
   <section class="h-market" id="h-market" aria-label="시장 요약"></section>
   <nav class="h-grid" aria-label="화면 바로가기">
+    <a class="h-tile t-alerts" href="#alerts"><span class="h-k">알림함 <span class="h-badge" id="h-al-badge" hidden></span></span><b id="h-al">알림을 불러오는 중이에요</b><small id="h-al-sub">하루 알림을 시간순으로 모아 봐요</small></a>
     <a class="h-tile t-signal" href="#simple"><span class="h-k">오늘의 신호</span><b id="h-sig">-</b><small id="h-sig-sub">개별 종목 매수·매도 · 과매도 추천</small></a>
     <a class="h-tile t-meet" href="#meeting"><span class="h-k">애널리스트 회의</span><b id="h-meet">-</b><small id="h-meet-sub">종목 물어보기 · 5명 투표</small></a>
     <a class="h-tile t-assets" href="#assets"><span class="h-k">내 자산</span><b id="h-assets">-</b><small id="h-assets-sub">ISA · 연금저축 · IRP · 일반 계좌</small></a>
@@ -460,6 +479,22 @@
     <p>claude.ai에 로그인된 상태여야 열려요. 사이드바에도 고정해 두었어요.</p>
   </details>
   <p class="s-foot">규칙에 따른 신호일 뿐 투자 권유가 아니며 수익을 보장하지 않습니다. 자료: Yahoo Finance (지연 시세).</p>
+</div>
+
+<div class="alerts" id="alerts-view" hidden>
+  <header class="s-head">
+    <div>
+      <h1 class="s-title">알림함</h1>
+      <p class="s-meta" id="al-meta">푸시로 받은 알림을 여기서 다시 볼 수 있어요</p>
+    </div>
+    <nav class="m-nav"><a class="viewlink pill" href="#home">홈</a><a class="viewlink pill" href="#simple">오늘의 신호</a></nav>
+  </header>
+  <div class="al-filter" role="group" aria-label="알림 거르기">
+    <button type="button" data-f="all" aria-pressed="true">전체</button>
+    <button type="button" data-f="sig" aria-pressed="false">새 신호 있는 것만</button>
+  </div>
+  <section class="s-card" id="al-list" aria-live="polite"><p class="s-empty">알림을 불러오는 중이에요.</p></section>
+  <p class="s-foot">최근 30일 알림을 보관해요. 규칙에 따른 신호일 뿐 투자 권유가 아니며 수익을 보장하지 않습니다.</p>
 </div>
 
 <div class="assets" id="assets-view" hidden>
@@ -1339,14 +1374,72 @@ function renderAssets() {
   db.collection("portfolio").orderBy("order").onSnapshot(snap => { ACCOUNTS = snap.docs.map(d => d.data() || {}); route(); }, () => { ACCOUNTS = []; route(); });
 })();
 
+/* ---- 알림함 (db: alerts 컬렉션, 예약 점검이 한 건씩 씀) ---- */
+let ALERTS = null, alFilter = "all";
+const AL_SEEN = "alerts-seen";
+const alSeen = () => { try { return localStorage.getItem(AL_SEEN) || ""; } catch { return ""; } };
+const alMark = at => { try { if (at > alSeen()) localStorage.setItem(AL_SEEN, at); } catch {} };
+const kstDay = ms => { const p = kstParts(ms); return `${p.year}-${p.month}-${p.day}`; };
+const dayLabel = ms => {
+  const d = kstDay(ms), now = Date.now();
+  if (d === kstDay(now)) return "오늘";
+  if (d === kstDay(now - 864e5)) return "어제";
+  const p = kstParts(ms), wd = "일월화수목금토"[new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay()];
+  return `${+p.month}월 ${+p.day}일 (${wd})`;
+};
+function renderAlertsTile() {
+  if (!ALERTS) return;
+  const seen = alSeen(), unread = ALERTS.filter(a => a.at > seen).length;
+  const today = ALERTS.filter(a => kstDay(Date.parse(a.at)) === kstDay(Date.now()));
+  const sig = today.reduce((s, a) => s + (a.n || 0), 0);
+  const badge = $("h-al-badge"); badge.hidden = !unread; badge.textContent = `새 ${unread}`;
+  const last = ALERTS[0];
+  $("h-al").textContent = last ? last.title : "아직 받은 알림이 없어요";
+  $("h-al-sub").textContent = last ? `${fmtKst(Date.parse(last.at))} ${last.slot || ""} · 오늘 알림 ${today.length}건${sig ? ` · 새 신호 ${sig}건` : ""}` : "다음 점검부터 여기에 쌓여요";
+}
+function renderAlerts() {
+  const box = $("al-list");
+  if (!ALERTS) return;
+  const seen = alSeen();
+  const list = ALERTS.filter(a => alFilter === "all" || (a.n || 0) > 0);
+  $("al-meta").textContent = ALERTS.length ? `최근 ${ALERTS.length}건 · 다음 점검 ${(() => { const n = nextCheck(Date.now()); return n ? fmtKst(n) : "-"; })()}` : "다음 점검부터 여기에 쌓여요";
+  if (!list.length) { box.innerHTML = `<p class="s-empty">${ALERTS.length ? "새 신호가 있던 알림이 없어요." : "아직 받은 알림이 없어요."}<small>아침 7:23 · 국장 9:07 · 12:07 · 15:07 · 미장 23:43 · 0:33에 점검해요</small></p>`; return; }
+  let html = "", day = "";
+  list.forEach((a, i) => {
+    const ms = Date.parse(a.at), d = dayLabel(ms);
+    if (d !== day) { if (day) html += `</div>`; html += `<h2 class="al-day">${esc(d)}</h2><div>`; day = d; }
+    const isNew = a.at > seen;
+    html += `<details class="al-item"${i === 0 ? " open" : ""}><summary><span class="al-time">${fmtKst(ms, false)}<small>${esc(a.slot || "")}</small></span><span class="al-title${isNew ? " new" : ""}">${(a.n || 0) > 0 ? esc(a.title || "") : `<span class="al-none">${esc(a.title || "새 신호 없음")}</span>`}</span></summary><div class="al-body">${esc(a.body || "")}</div></details>`;
+  });
+  box.innerHTML = html + `</div>`;
+  alMark(ALERTS[0].at);
+}
+document.querySelectorAll(".al-filter button").forEach(b => b.addEventListener("click", () => {
+  alFilter = b.dataset.f;
+  document.querySelectorAll(".al-filter button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderAlerts();
+}));
+(async () => {
+  let db = null;
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch { db = null; }
+  if (!db) { ALERTS = []; $("h-al").textContent = "claude.ai에서 열면 알림이 보여요"; return; }
+  db.collection("alerts").orderBy("at", "desc").limit(80).onSnapshot(snap => {
+    ALERTS = snap.docs.map(d => d.data() || {}).filter(a => a.at);
+    renderAlertsTile();
+    if (route.last === "alerts") renderAlerts();
+  }, () => { ALERTS = []; $("h-al").textContent = "알림을 불러오지 못했어요"; });
+})();
+
 function route() {
   const h = location.hash;
-  const view = ["#meeting", "#simple", "#office", "#assets"].includes(h) ? h.slice(1) : "home";
-  for (const v of ["home", "meeting", "simple", "office", "assets"]) document.getElementById(v + "-view").hidden = v !== view;
+  const view = ["#meeting", "#simple", "#office", "#assets", "#alerts"].includes(h) ? h.slice(1) : "home";
+  for (const v of ["home", "meeting", "simple", "office", "assets", "alerts"]) document.getElementById(v + "-view").hidden = v !== view;
   if (view === "simple") renderSimple();
   if (view === "meeting" && route.last !== "meeting") renderMeeting(true);
   if (view === "home") renderHome();
   if (view === "assets") renderAssets();
+  if (view === "alerts") renderAlerts();
+  if (view === "home") renderAlertsTile();
   route.last = view;
 }
 window.addEventListener("hashchange", route);
