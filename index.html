@@ -594,6 +594,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 .rc-row.rc-edit .del{width:28px;height:28px;font-size:1rem;opacity:.55}
 .rc-row.rc-edit .del.armed{width:auto;opacity:1;color:var(--warn);font-size:.72rem;font-weight:700;padding:0 4px}
 .recur-list{gap:12px}
+.ded small.rate{margin-left:6px;font-size:.72rem;font-weight:500;color:var(--muted)}
 </style>
 
 </head>
@@ -1061,6 +1062,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     return Math.ceil(hi / 10) * 10;
   }
   const roughWon = n => '약 ' + korean(Math.round(n / 1e4) * 1e4);
+  const RATE = { '국민연금': '4.75%', '건강보험': '3.595%', '장기요양보험': '건보료의 13.14%', '고용보험': '0.9%', '소득세': '간이세액표', '지방소득세': '소득세의 10%' };
+  const dName = n => `${n}<small class="rate">${RATE[n] || ''}</small>`;
   function renderTax(G, S) {
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === state.inputMode)));
     const est = !isGross() && !G;            // 세후로 넣어서 세전을 추정하는 경우
@@ -1070,11 +1073,11 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     if ($('taxBox').hidden) return;
     const d = deductions(g);
     if (est) { $('ded').innerHTML = `<div class="dtot"><span>추정 세전 월급</span><b>${fmt(g)}원</b></div>` +
-      [['국민연금', d.np], ['건강보험', d.hi], ['장기요양보험', d.ltc], ['고용보험', d.ei], ['소득세', d.it], ['지방소득세', d.lt]].map(([n, v]) => `<div><span>+ ${n}</span><b>${fmt(v)}원</b></div>`).join('') +
+      [['국민연금', d.np], ['건강보험', d.hi], ['장기요양보험', d.ltc], ['고용보험', d.ei], ['소득세', d.it], ['지방소득세', d.lt]].map(([n, v]) => `<div><span>+ ${dName(n)}</span><b>${fmt(v)}원</b></div>`).join('') +
       `<div class="dsum"><span>떼이는 돈 합계</span><b>${fmt(d.total)}원</b></div><div><span>입력한 세후 실수령</span><b>${fmt(S)}원</b></div>`; return; }
     const items = [['국민연금', d.np], ['건강보험', d.hi], ['장기요양보험', d.ltc], ['고용보험', d.ei], ['소득세', d.it], ['지방소득세', d.lt]];
     $('ded').innerHTML = `<div><span>세전 월급</span><b>${fmt(G)}원</b></div>` +
-      items.map(([n, v]) => `<div><span>− ${n}</span><b>${fmt(v)}원</b></div>`).join('') +
+      items.map(([n, v]) => `<div><span>− ${dName(n)}</span><b>${fmt(v)}원</b></div>`).join('') +
       `<div class="dsum"><span>공제 합계</span><b>−${fmt(d.total)}원</b></div><div class="dtot"><span>세후 실수령</span><b>${fmt(d.net)}원</b></div>`;
   }
 
