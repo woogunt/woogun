@@ -605,6 +605,11 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 .cal-d.sel.today .cal-n{background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 2px var(--bg,#fff),0 0 0 4px var(--accent)}
 .cal-d.today:not(.sel) .cal-n{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-d{transition:background .15s}.cal-d:active{transform:scale(.96)}
+#c-grid{touch-action:pan-y}
+#c-grid.slide-l{animation:calL .22s ease-out}#c-grid.slide-r{animation:calR .22s ease-out}
+@keyframes calL{from{opacity:.3;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes calR{from{opacity:.3;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){#c-grid.slide-l,#c-grid.slide-r{animation:none}}
 </style>
 
 </head>
@@ -2244,6 +2249,14 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     return h; })();
   function isOff(y, m, d) { const w = new Date(y, m, d).getDay(); return w === 0 || w === 6 || !!HOLI[`${y}-${pad2(m + 1)}-${pad2(d)}`]; }
   function payDayOf(y, m) { const base = Math.min(state.payDay || 15, daysIn(y, m)); let d = base; while (d > 1 && isOff(y, m, d)) d--; return { d, base }; }
+  (function calSwipe() { // 달력 좌우로 밀어서 이전·다음 달
+    const g = document.getElementById('c-grid'); if (!g) return; let x0 = null, y0 = 0, t0 = 0;
+    g.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+    g.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 800) return;
+      const dir = dx < 0 ? 1 : -1, btn = document.querySelector(`#pg-cal [data-mnav="${dir}"]`); if (!btn) return;
+      btn.click(); g.classList.remove('slide-l', 'slide-r'); void g.offsetWidth; g.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }, { passive: true });
+  })();
   function renderCal() {
     const y = state.year, m = state.month, list = entriesOf(y, m), n = daysIn(y, m), first = new Date(y, m, 1).getDay(), today = todayStr();
     $('c-sum').innerHTML = `<div><span>수입</span><b class="inc">+${fmt(sumOf(list, isInc))}원</b></div><div><span>지출</span><b>−${fmt(sumOf(list, isSpend))}원</b></div><div><span>저축</span><b class="sav">${fmt(sumOf(list, isSave))}원</b></div>`;
