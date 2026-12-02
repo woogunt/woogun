@@ -595,6 +595,11 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 .rc-row.rc-edit .del.armed{width:auto;opacity:1;color:var(--warn);font-size:.72rem;font-weight:700;padding:0 4px}
 .recur-list{gap:12px}
 .ded small.rate{margin-left:6px;font-size:.72rem;font-weight:500;color:var(--muted)}
+.pay-line{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:16px;padding:10px 14px}
+.pay-ic{font-size:1.3rem}.pay-t{display:flex;flex-direction:column;flex:1;min-width:0}.pay-t b{font-weight:800;font-size:.95rem}.pay-t small{color:var(--muted);font-size:.78rem}
+.c-hol{font-size:.6rem;color:#D9534F;line-height:1.1;white-space:nowrap;overflow:hidden;max-width:100%}
+.c-pay{font-size:.62rem;font-weight:800;color:#fff;background:#F5A623;border-radius:6px;padding:0 4px;line-height:1.5}
+.cal-d.payday{box-shadow:inset 0 0 0 1.5px #F5A623}
 </style>
 
 </head>
@@ -630,6 +635,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     <div class="mnav"><button class="ynav" type="button" data-mnav="-1" aria-label="이전 달">‹</button><b class="mnav-t"></b><button class="ynav" type="button" data-mnav="1" aria-label="다음 달">›</button></div>
     <div class="duo" id="c-sum"></div>
     <div class="cal-opts"><label class="chk"><input type="checkbox" id="c-sched"> 예정된 고정지출 표시</label></div>
+    <div class="pay-line" id="c-pay"></div>
     <div class="cal" id="c-grid"></div>
     <section class="card" id="c-day"></section>
   </div>
@@ -976,7 +982,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
@@ -2224,12 +2230,25 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 
   // ── 달력 ──
   var calSel = null;
+  // 공휴일 (대체공휴일·선거일 포함). 매년 정부 발표에 따라 추가해야 해요
+  var HOLI = (function () { const h = {}, add = (y, list) => list.split(' ').forEach(x => { const [md, ...nm] = x.split(':'); h[`${y}-${md}`] = nm.join(':'); });
+    add(2025, '01-01:신정 01-27:임시공휴일 01-28:설날 01-29:설날 01-30:설날 03-01:삼일절 03-03:대체공휴일 05-05:어린이날 05-06:대체공휴일 06-03:대통령선거 06-06:현충일 08-15:광복절 10-03:개천절 10-05:추석 10-06:추석 10-07:추석 10-08:대체공휴일 10-09:한글날 12-25:성탄절');
+    add(2026, '01-01:신정 02-16:설날 02-17:설날 02-18:설날 03-01:삼일절 03-02:대체공휴일 05-05:어린이날 05-24:부처님오신날 05-25:대체공휴일 06-03:지방선거 06-06:현충일 07-17:제헌절 08-15:광복절 08-17:대체공휴일 09-24:추석 09-25:추석 09-26:추석 09-28:대체공휴일 10-03:개천절 10-05:대체공휴일 10-09:한글날 12-25:성탄절');
+    add(2027, '01-01:신정 02-06:설날 02-07:설날 02-08:설날 02-09:대체공휴일 03-01:삼일절 05-05:어린이날 05-13:부처님오신날 06-06:현충일 07-17:제헌절 08-15:광복절 08-16:대체공휴일 09-14:추석 09-15:추석 09-16:추석 10-03:개천절 10-04:대체공휴일 10-09:한글날 10-11:대체공휴일 12-25:성탄절 12-27:대체공휴일');
+    add(2028, '01-01:신정 01-26:설날 01-27:설날 01-28:설날 03-01:삼일절 04-12:국회의원선거 05-02:부처님오신날 05-05:어린이날 06-06:현충일 07-17:제헌절 08-15:광복절 10-02:추석 10-03:추석 10-04:추석 10-05:대체공휴일 10-09:한글날 12-25:성탄절');
+    return h; })();
+  function isOff(y, m, d) { const w = new Date(y, m, d).getDay(); return w === 0 || w === 6 || !!HOLI[`${y}-${pad2(m + 1)}-${pad2(d)}`]; }
+  function payDayOf(y, m) { const base = Math.min(state.payDay || 15, daysIn(y, m)); let d = base; while (d > 1 && isOff(y, m, d)) d--; return { d, base }; }
   function renderCal() {
     const y = state.year, m = state.month, list = entriesOf(y, m), n = daysIn(y, m), first = new Date(y, m, 1).getDay(), today = todayStr();
     $('c-sum').innerHTML = `<div><span>수입</span><b class="inc">+${fmt(sumOf(list, isInc))}원</b></div><div><span>지출</span><b>−${fmt(sumOf(list, isSpend))}원</b></div><div><span>저축</span><b class="sav">${fmt(sumOf(list, isSave))}원</b></div>`;
     let showSched = false; try { showSched = localStorage.getItem('salary-split-cal-sched') !== '0'; } catch (e) { showSched = true; }
     $('c-sched').checked = showSched;
     if (!calSel || !calSel.startsWith(ymKey(y, m))) calSel = today.startsWith(ymKey(y, m)) ? today : `${ymKey(y, m)}-01`;
+    const pd = payDayOf(y, m), pdDate = new Date(y, m, pd.d), baseKey = `${ymKey(y, m)}-${pad2(pd.base)}`;
+    const why = pd.d !== pd.base ? (() => { const w = new Date(y, m, pd.base).getDay(); return `${pd.base}일이 ${HOLI[baseKey] || (w === 0 ? '일요일' : '토요일')}이라 앞당겨요`; })() : '';
+    const ddPay = Math.round((pdDate - new Date(new Date().toDateString())) / 864e5);
+    $('c-pay').innerHTML = `<span class="pay-ic">💰</span><span class="pay-t"><b>월급날 ${m + 1}월 ${pd.d}일 (${WD[pdDate.getDay()]})</b>${why ? `<small>${why}</small>` : ''}</span>${ddPay >= 0 ? `<span class="rc-dd2">${ddPay === 0 ? '오늘' : 'D-' + ddPay}</span>` : ''}`;
     const g = $('c-grid'); g.innerHTML = [...WD].map((w, i) => `<span class="cal-w ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('');
     for (let i = 0; i < first; i++) g.insertAdjacentHTML('beforeend', '<span></span>');
     for (let d = 1; d <= n; d++) {
@@ -2237,7 +2256,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
       const inc = sumOf(dl, isInc), sp = sumOf(dl, isSpend), sv = sumOf(dl, isSave);
       const sched = showSched && k > today ? (state.recurring || []).filter(r => Math.min(r.day, n) === d && !LEDGER().some(e => e.rid === r.id && e.date.startsWith(ymKey(y, m)))) : [];
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cal-d' + (k === today ? ' today' : '') + (k === calSel ? ' sel' : '');
-      b.innerHTML = `<span class="cal-n ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}">${d}</span>${sp ? `<span class="c-sp">−${fmtMan(sp)}</span>` : ''}${inc ? `<span class="c-in">+${fmtMan(inc)}</span>` : ''}${sv ? `<span class="c-sv">→${fmtMan(sv)}</span>` : ''}${sched.length ? `<span class="c-sch">${sched.map(r => r.name.slice(0, 1)).join('')}</span>` : ''}`;
+      const hol = HOLI[k], isPay = d === pd.d; if (isPay) b.classList.add('payday');
+      b.innerHTML = `<span class="cal-n ${dow === 0 || hol ? 'sun' : dow === 6 ? 'sat' : ''}">${d}</span>${hol ? `<span class="c-hol">${hol.slice(0, 4)}</span>` : ''}${isPay ? '<span class="c-pay">월급</span>' : ''}${sp ? `<span class="c-sp">−${fmtMan(sp)}</span>` : ''}${inc ? `<span class="c-in">+${fmtMan(inc)}</span>` : ''}${sv ? `<span class="c-sv">→${fmtMan(sv)}</span>` : ''}${sched.length ? `<span class="c-sch">${sched.map(r => r.name.slice(0, 1)).join('')}</span>` : ''}`;
       b.addEventListener('click', () => { calSel = k; renderCal(); });
       g.appendChild(b);
     }
