@@ -11,6 +11,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // 산업안전 CBT(cbt/)는 자체 서비스 워커가 따로 관리해요
+  if (url.pathname.includes('/cbt/')) return;
   // 페이지: 인터넷이 되면 최신본, 안 되면 저장본
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; })
