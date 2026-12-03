@@ -32,9 +32,14 @@ const ROUNDS = [
   {k:"2025-1", name:"2025년 1회 CBT 복원", total:120, min:180, missing:""},
   {k:"2025-2", name:"2025년 2회 CBT 복원", total:120, min:180, missing:""},
   {k:"2025-3", name:"2025년 3회 CBT 복원", total:120, min:180, missing:""},
-  {k:"2024-1", name:"2024년 1회 CBT 복원", total:120, min:180, missing:""}
+  {k:"2024-1", name:"2024년 1회 CBT 복원", total:120, min:180, missing:""},
+  {k:"2024-2", name:"2024년 2회 CBT 복원", total:120, min:180, missing:"111번 제외(법 개정으로 정답 없음)"},
+  {k:"2024-3", name:"2024년 3회 CBT 복원", total:120, min:180, missing:"030~037번"}
 ];
 const P_RAW = window.__DATA.P_RAW;
+const FIG = window.__DATA.FIG || {};
+const FIXED = new Set(["p2024-1-119"]);
+function figHTML(q){ const f = FIG[q.id]; return f ? `<img class="qfig" src="${f}" alt="문제 그림">` : ""; }
 function oldSub(n){ return n<=20?"s1":n<=40?"s2":n<=60?"s3":n<=100?"s4":"s5"; }
 const P = [];
 Object.entries(P_RAW).forEach(([r,rows])=>rows.forEach(([n,q,o,a,ex])=>P.push({id:`p${r}-${String(n).padStart(3,"0")}`, r, n, s:oldSub(n), q, o, a:a-1, ex})));
@@ -66,7 +71,7 @@ function makePerm(q){
   do { p = shuffle([0,1,2,3]); tries++; } while(p.indexOf(q.a)===prev && tries<20);
   return p;
 }
-function prep(q, always){ return (always || seen(q.id)) ? variant(q, makePerm(q)) : q; }
+function prep(q, always){ if(FIXED.has(q.id)) return q; return (always || seen(q.id)) ? variant(q, makePerm(q)) : q; }
 function origIdx(q, i){ return (i===null||i===undefined) ? null : (q.perm ? q.perm[i] : i); }
 function permMsg(q){ return q.perm ? `<span class="permnote">보기 순서를 섞었어요 · 교재 원래 번호로는 ${MARK[byId[q.id].a]}번이 정답 (해설의 번호도 원래 순서 기준이에요)</span>` : ""; }
 function record(q, sel, ok){
@@ -109,7 +114,7 @@ function renderExam(){
   $("roundChips").innerHTML = ROUNDS.map(r=>`<button class="chip" type="button" id="round-${r.k}" data-round="${r.k}" aria-pressed="${store.round===r.k}">${r.name} · ${P.filter(p=>p.r===r.k).length}문제</button>`).join("");
   if(store.mode==="past"){
     const r = roundOf(store.round), n = P.filter(p=>p.r===r.k).length;
-    $("poolInfo").textContent = `${r.name} · ${n}/${r.total}문항 · ${pastMin(r)}분${r.missing?` · ${r.missing} 아직 없음`:""}`;
+    $("poolInfo").textContent = `${r.name} · ${n}/${r.total}문항 · ${pastMin(r)}분${r.missing?` · ${r.missing}${/제외/.test(r.missing)?"":" 아직 없음"}`:""}`;
     $("startBtn").textContent = "이 회차 처음부터";
   } else if(store.mode==="mock"){
     $("poolInfo").textContent = `${ex.name} ${ex.cnt}과목 × ${PER}문제 = ${ex.q}문항 · ${ex.min}분`;
@@ -182,7 +187,7 @@ function renderStage(){
   st.innerHTML = `
     <div class="qhead"><span class="row"><span class="tag">${g?g.name:""}</span>${q.r?`<span class="tag">${roundOf(q.r).name} ${numLabel(q)}번</span>`:""}</span><span class="stat">${quiz.idx+1} / ${n}</span></div>
     <div class="prog" aria-hidden="true"><i style="width:${(quiz.idx/n)*100}%"></i></div>
-    <p class="qtext"><span class="no">${quiz.idx+1}.</span>${q.q}</p>
+    <p class="qtext"><span class="no">${quiz.idx+1}.</span>${q.q}</p>${figHTML(q)}
     ${optsHTML(q, quiz.sel, quiz.shown)}
     ${quiz.shown?(quiz.sel===null
       ? `<div class="verdict info"><strong>정답은 ${MARK[q.a]} ${q.o[q.a]}</strong>${q.ex}${hotMsg(q)}${permMsg(q)}</div>`
@@ -215,7 +220,7 @@ function renderMock(){
   $("stage").innerHTML = `
     <div class="qhead"><span class="row"><span class="tag">${ex.groups.indexOf(g)+1}과목 · ${g.name}</span>${quiz.kind==="past"?`<span class="tag">${roundOf(quiz.round).name}</span>`:""}</span><span class="row"><span class="stat">${quiz.idx+1} / ${n} · 답 ${answered}</span><span class="timer ${rem<600000?"low":""}" id="timer" aria-label="남은 시간">${fmt(rem)}</span></span></div>
     <div class="prog" aria-hidden="true"><i style="width:${answered/n*100}%"></i></div>
-    <p class="qtext"><span class="no">${numLabel(q,quiz.idx)}.</span>${q.q}</p>
+    <p class="qtext"><span class="no">${numLabel(q,quiz.idx)}.</span>${q.q}</p>${figHTML(q)}
     ${optsHTML(q, quiz.ans[quiz.idx], quiz.peek[quiz.idx], false)}
     ${quiz.peek[quiz.idx]?`<div class="verdict info"><strong>정답은 ${MARK[q.a]} ${q.o[q.a]}${quiz.ans[quiz.idx]===null?"":quiz.ans[quiz.idx]===q.a?" · 내 답이 맞아요":" · 내 답 "+MARK[quiz.ans[quiz.idx]]}</strong>${q.ex}${permMsg(q)}</div>`:""}
     ${quiz.confirm?`<div class="confirm"><span>${n-answered?`안 푼 문제가 <b>${n-answered}</b>개 있어요. `:""}답안을 제출할까요? 제출하면 고칠 수 없어요.</span><span class="row"><button class="btn" type="button" id="cancelSubmit">계속 풀기</button><button class="btn primary" type="button" id="doSubmit">제출</button></span></div>`:""}
@@ -255,7 +260,7 @@ function renderMockResult(){
     <div class="score">${avg.toFixed(1)}<span style="font-size:1rem;color:var(--muted)">점 평균 · ${correct}/${quiz.list.length}</span><span class="pill ${pass?"ok":"bad"}">${pass?"합격":"불합격"}</span></div>
     <p class="sub">${pass?"모든 과목 40점 이상, 평균 60점 이상이에요.":fails?`과락 과목이 ${fails}개 있어요. 과목당 40점 이상이어야 해요.`:"평균 60점에 못 미쳤어요."}${peeked?` 풀이를 본 문제 ${peeked}개가 포함된 점수예요.`:""}</p>
     <div class="bars">${res.map((r,i)=>{const p=scores[i];return `<div class="bar"><span>${i+1}과목 · ${r.g.name}</span><span class="v">${p}점 <span class="muted">(${r.c}/${r.n})</span>${p<40?' <span class="fail">과락</span>':""}</span><div class="track"><i style="width:${p}%;background:${p>=60?"var(--ok)":p>=40?"var(--sign)":"var(--bad)"}"></i></div></div>`}).join("")}</div>
-    ${wrong.length?`<details><summary>틀린 문제 ${wrong.length}개 해설 보기</summary><div class="wronglist">${wrong.map(o=>`<article><p class="muted">${groupOf(o.q).name}${o.q.r?` · ${numLabel(o.q)}번`:""}</p><p><b>${o.q.q}</b></p><p class="muted">내 답 ${o.sel===null?"(안 풂)":MARK[o.sel]+" "+o.q.o[o.sel]} → 정답 ${MARK[o.q.a]} ${o.q.o[o.q.a]}</p><p>${o.q.ex}</p></article>`).join("")}</div></details>`:`<p class="sub">전부 맞혔어요!</p>`}
+    ${wrong.length?`<details><summary>틀린 문제 ${wrong.length}개 해설 보기</summary><div class="wronglist">${wrong.map(o=>`<article><p class="muted">${groupOf(o.q).name}${o.q.r?` · ${numLabel(o.q)}번`:""}</p><p><b>${o.q.q}</b></p>${figHTML(o.q)}<p class="muted">내 답 ${o.sel===null?"(안 풂)":MARK[o.sel]+" "+o.q.o[o.sel]} → 정답 ${MARK[o.q.a]} ${o.q.o[o.q.a]}</p><p>${o.q.ex}</p></article>`).join("")}</div></details>`:`<p class="sub">전부 맞혔어요!</p>`}
     <div class="actions"><button class="btn" type="button" id="retryWrong" ${wrong.length?"":"disabled"}>오답만 다시</button><button class="btn primary" type="button" id="againBtn">새 모의고사</button></div>`;
 }
 
@@ -268,7 +273,7 @@ function renderResult(){
     <div class="label">이번 회차 결과</div>
     <div class="score">${Math.round(c/n*100)}<span style="font-size:1rem;color:var(--muted)">점 · ${c}/${n}</span></div>
     <div class="bars">${Object.entries(by).map(([k,v])=>{const p=Math.round(v.c/v.n*100);return `<div class="bar"><span>${k}</span><span class="v">${v.c}/${v.n}</span><div class="track"><i style="width:${p}%;background:${p>=60?"var(--ok)":p>=40?"var(--sign)":"var(--bad)"}"></i></div></div>`}).join("")}</div>
-    ${wrong.length?`<h3 style="font-size:.95rem">틀린 문제</h3><div class="wronglist">${wrong.map(x=>`<article><p><b>${x.q.q}</b></p><p class="muted">내 답 ${x.sel===null?"(풀이 봄)":MARK[x.sel]+" "+x.q.o[x.sel]} → 정답 ${MARK[x.q.a]} ${x.q.o[x.q.a]}</p><p>${x.q.ex}</p></article>`).join("")}</div>`:`<p class="sub">전부 맞혔어요. 다음 과목으로 넘어가 보세요.</p>`}
+    ${wrong.length?`<h3 style="font-size:.95rem">틀린 문제</h3><div class="wronglist">${wrong.map(x=>`<article><p><b>${x.q.q}</b></p>${figHTML(x.q)}<p class="muted">내 답 ${x.sel===null?"(풀이 봄)":MARK[x.sel]+" "+x.q.o[x.sel]} → 정답 ${MARK[x.q.a]} ${x.q.o[x.q.a]}</p><p>${x.q.ex}</p></article>`).join("")}</div>`:`<p class="sub">전부 맞혔어요. 다음 과목으로 넘어가 보세요.</p>`}
     <div class="actions"><button class="btn" type="button" id="retryWrong" ${wrong.length?"":"disabled"}>오답만 다시</button><button class="btn primary" type="button" id="againBtn">새로 출제</button></div>`;
 }
 
@@ -365,7 +370,7 @@ function renderNotes(){
     const q = byId[id], c = store.wc[id], sel = store.lastSel[id], g = groupOf(q);
     return `<article class="note ${c>=HOT?"hot":""}">
       <div class="meta"><span class="tag">${g?g.name:""}</span><span class="tag">${srcLabel(q)}</span><span class="badge cnt">${c}번 틀림</span>${c>=HOT?'<span class="badge hot">자주 틀림</span>':""}${store.last[id]==="o"?'<span class="badge fixed">최근엔 맞힘</span>':""}</div>
-      <p class="qq">${q.q}</p>
+      <p class="qq">${q.q}</p>${figHTML(q)}
       <p class="mine">마지막 내 답: ${sel===null||sel===undefined?"(풀이 봄)":MARK[sel]+" "+q.o[sel]}</p>
       <p class="ans">정답: <b>${MARK[q.a]} ${q.o[q.a]}</b></p>
       <details><summary>해설 보기</summary><p style="margin-top:6px">${q.ex}</p></details>

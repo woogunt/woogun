@@ -135,6 +135,8 @@ button:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
 .backup{margin-top:14px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .backup textarea{width:100%;font-family:var(--f-num);font-size:.75rem;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface-2);color:var(--fg);resize:vertical;word-break:break-all}
 #bkOut,#bkIn{display:flex;flex-direction:column;gap:8px}
+.qfig{display:block;max-width:min(100%,520px);height:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.note .qfig,.wronglist .qfig{max-width:min(100%,360px);margin:4px 0}
 details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-size:.95rem}
 .muted{color:var(--muted)}
 .stat{font-family:var(--f-num);font-variant-numeric:tabular-nums}
@@ -280,7 +282,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch(e){} }
   let enc;
-  try { enc = await (await fetch('data.enc?b=mx77yh34')).json(); }
+  try { enc = await (await fetch('data.enc?b=mx7mhsi3')).json(); }
   catch(e) { $('loading').textContent = '처음에는 인터넷에 연결된 상태로 한 번 열어 주세요. 그 뒤로는 데이터 없이도 열려요.'; return; }
   async function decryptWith(key){
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:u8(enc.iv)}, key, u8(enc.ct));
@@ -294,7 +296,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
     window.__DATA = data;
     $('loading').hidden = true; $('lock').hidden = true; $('app').hidden = false;
     const v = $('ver'); if (v) v.textContent = data.version + ' 업데이트 · ';
-    const s = document.createElement('script'); s.src = 'app.js?b=mx77yh34'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'app.js?b=mx7mhsi3'; document.body.appendChild(s);
   }
   let saved = null; try { saved = localStorage.getItem(KEY); } catch(e){}
   if (saved) {
