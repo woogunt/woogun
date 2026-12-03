@@ -15,3 +15,11 @@ CBT_PW='<비밀번호>' node tools/cbt/build-cbt.mjs safety-cbt.html out/cbt /tm
 cp tools/cbt/manifest.webmanifest tools/cbt/*.png out/cbt/
 # 3) out/cbt/ 내용을 gh-pages 브랜치의 cbt/ 에 덮어쓰고 커밋·푸시
 ```
+
+## ⚠ 절대 규칙: 오답 기록은 어떤 업데이트에서도 지우지 않는다
+
+- 저장 키 `safety-cbt-v1`, `safety-cbt-wrong-mirror`, IndexedDB `safety-cbt/kv/wrong` 이름을 바꾸지 않는다.
+- 문제 id(`s1-01`, `p2025-1-037` 형식)를 바꾸거나 재사용하지 않는다. 문제를 고칠 때도 id는 그대로 둔다.
+- 저장 구조를 바꿔야 하면 기존 데이터를 읽어 옮기는 코드만 추가하고, 지우는 코드는 넣지 않는다.
+- 앱 시작 시 미러(localStorage 미러, IndexedDB)와 합치기만 하고(최댓값 병합), 덮어쓰거나 줄이지 않는다.
+- 배포 전에 오답 기록이 있는 상태에서 새 버전을 열어 기록이 그대로인지 확인한다.
