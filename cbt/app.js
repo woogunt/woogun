@@ -49,7 +49,9 @@ const roundOf = k => ROUNDS.find(r=>r.k===k);
 const numLabel = (q,i) => q.n ? String(q.n).padStart(3,"0") : String(i+1);
 
 const MARK = ["①","②","③","④"];
+// ⚠ 저장 키는 절대 바꾸지 말 것: 바꾸면 오답 기록이 끊긴다
 const LS = "safety-cbt-v1";
+const LS_MIRROR = "safety-cbt-wrong-mirror";
 let store = {exam:"gisa", group:"all", mode:"mock", wrong:{}, solved:0, correct:0, mock:null, modeV:2, round:"2025-1", wc:{}, last:{}, lastSel:{}, lt:{}, done:{}, noteTab:"all", noteMore:0};
 try{
   const s = JSON.parse(localStorage.getItem(LS)||"null");
@@ -79,7 +81,15 @@ function record(q, sel, ok){
   if(ok){ store.last[q.id]="o"; return; }
   store.wc[q.id]=(store.wc[q.id]||0)+1; store.last[q.id]="x"; store.lastSel[q.id]=origIdx(q, sel); store.lt[q.id]=Date.now(); delete store.done[q.id];
 }
-function save(){ try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){} }
+function wrongPart(){ const o={app:"safety-cbt", v:1, at:Date.now()}; ["wc","last","lastSel","lt","done","lastPos"].forEach(k=>o[k]=store[k]||{}); return o; }
+function idb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open("safety-cbt",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
+function idbPut(v){ idb().then(db=>{ try{ db.transaction("kv","readwrite").objectStore("kv").put(v,"wrong"); }catch(e){} }).catch(()=>{}); }
+function idbGet(){ return idb().then(db=>new Promise(res=>{ try{ const r=db.transaction("kv").objectStore("kv").get("wrong"); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }catch(e){ res(null); } })).catch(()=>null); }
+function save(){
+  try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){}
+  const w = wrongPart();
+  if(Object.keys(w.wc).length){ try{ localStorage.setItem(LS_MIRROR, JSON.stringify(w)); }catch(e){} idbPut(w); }
+}
 
 let quiz = {type:"practice", list:[], idx:0, sel:null, shown:false, log:[]};
 const byId = Object.fromEntries(Q.map(x=>[x.id,x]));
@@ -322,6 +332,9 @@ function mergeBackup(code){
   if(!code.startsWith("CBT1:")) throw new Error("form");
   const o = JSON.parse(b64d(code.slice(5)));
   if(o.app!=="safety-cbt") throw new Error("app");
+  return mergeObj(o, true);
+}
+function mergeObj(o, withStats){
   BK_KEYS.forEach(k=>{ store[k]=store[k]||{}; o[k]=o[k]||{}; });
   let added=0;
   Object.keys(o.wc).forEach(id=>{
@@ -338,8 +351,7 @@ function mergeBackup(code){
     }
   });
   Object.keys(o.last).forEach(id=>{ if(store.last[id]===undefined) store.last[id]=o.last[id]; });
-  store.solved = Math.max(store.solved||0, o.solved||0);
-  store.correct = Math.max(store.correct||0, o.correct||0);
+  if(withStats){ store.solved = Math.max(store.solved||0, o.solved||0); store.correct = Math.max(store.correct||0, o.correct||0); }
   save();
   return {added, total:Object.keys(o.wc).length};
 }
@@ -353,16 +365,19 @@ function srcLabel(q){ return q.r ? `${roundOf(q.r).name.replace(" CBT 복원",""
 function renderNotes(){
   const all = Object.keys(store.wc).filter(id=>byId[id] && inNote(id));
   const hot = all.filter(isHot);
-  const tab = store.noteTab==="hot" ? "hot" : "all";
+  const done = Object.keys(store.wc).filter(id=>byId[id] && store.done[id]);
+  const tab = ["hot","done"].includes(store.noteTab) ? store.noteTab : "all";
+  const nag=$("bkNag"), days = store.lastBk ? Math.floor((Date.now()-store.lastBk)/864e5) : null;
+  if(all.length+done.length && (days===null || days>=7)){ nag.hidden=false; nag.innerHTML = `💾 ${days===null?"아직 백업한 적이 없어요":"마지막 백업이 "+days+"일 전이에요"}. 휴대폰을 바꾸거나 앱을 지워도 오답을 지키려면 아래 「기록 백업하기」로 코드를 저장해 두세요.`; } else nag.hidden=true;
   document.querySelectorAll("[data-note]").forEach(b=>{
     b.setAttribute("aria-pressed", b.dataset.note===tab);
-    b.textContent = (b.dataset.note==="hot"?"자주 틀린 문제 ":"전체 오답 ") + (b.dataset.note==="hot"?hot.length:all.length);
+    b.textContent = b.dataset.note==="hot" ? "자주 틀린 문제 "+hot.length : b.dataset.note==="done" ? "외운 문제 "+done.length : "전체 오답 "+all.length;
   });
-  const ids = (tab==="hot"?hot:all).sort((a,b)=>(store.wc[b]-store.wc[a])||((store.lt[b]||0)-(store.lt[a]||0)));
-  $("noteStart").disabled = !ids.length;
+  const ids = (tab==="hot"?hot:tab==="done"?done:all).sort((a,b)=>(store.wc[b]-store.wc[a])||((store.lt[b]||0)-(store.lt[a]||0)));
+  $("noteStart").disabled = !ids.length || tab==="done";
   const box = $("noteList");
   if(!ids.length){
-    box.innerHTML = `<p class="sub">${tab==="hot"?"같은 문제를 2번 이상 틀리면 여기에 모여요. 아직 없어요.":"아직 틀린 문제가 없어요. 모의고사나 기출 회차를 풀면 틀린 문제가 자동으로 모여요."}</p>`;
+    box.innerHTML = `<p class="sub">${tab==="done"?"「다 외웠어요」를 누른 문제가 여기에 보관돼요. 지워지지 않고, 언제든 오답 노트로 되돌릴 수 있어요.":tab==="hot"?"같은 문제를 2번 이상 틀리면 여기에 모여요. 아직 없어요.":"아직 틀린 문제가 없어요. 모의고사나 기출 회차를 풀면 틀린 문제가 자동으로 모여요."}</p>`;
     return;
   }
   const lim = 20 + (store.noteMore||0)*20;
@@ -374,7 +389,7 @@ function renderNotes(){
       <p class="mine">마지막 내 답: ${sel===null||sel===undefined?"(풀이 봄)":MARK[sel]+" "+q.o[sel]}</p>
       <p class="ans">정답: <b>${MARK[q.a]} ${q.o[q.a]}</b></p>
       <details><summary>해설 보기</summary><p style="margin-top:6px">${q.ex}</p></details>
-      <div class="row"><button class="btn" type="button" data-master="${id}" id="m-${id}">다 외웠어요 · 노트에서 빼기</button></div>
+      <div class="row">${store.done[id]?`<button class="btn" type="button" data-unmaster="${id}" id="u-${id}">오답 노트로 되돌리기</button>`:`<button class="btn" type="button" data-master="${id}" id="m-${id}">다 외웠어요 · 외운 문제로 옮기기</button>`}</div>
     </article>`;
   }).join("") + (ids.length>lim?`<button class="btn" type="button" id="noteMoreBtn">${ids.length-lim}개 더 보기</button>`:"");
 }
@@ -398,10 +413,11 @@ document.addEventListener("click", e=>{
     else if(!quiz.shown){ quiz.sel=+t.dataset.i; renderStage(); }
   }
   else if(t.dataset.note){ store.noteTab=t.dataset.note; store.noteMore=0; save(); renderNotes(); }
+  else if(t.dataset.unmaster){ delete store.done[t.dataset.unmaster]; save(); renderNotes(); renderStats(); renderExam(); }
   else if(t.dataset.master){ store.done[t.dataset.master]=1; save(); renderNotes(); renderStats(); renderExam(); }
   else if(t.id==="noteMoreBtn"){ store.noteMore=(store.noteMore||0)+1; renderNotes(); }
   else if(t.id==="noteStart"){ store.mode = store.noteTab==="hot"?"hot":"wrong"; store.group="all"; save(); renderExam(); start(); $("stage").scrollIntoView({block:"start"}); }
-  else if(t.id==="bkMake"){ $("bkIn").hidden=true; $("bkOut").hidden=false; $("bkCode").value=makeBackup(); $("bkMsg").textContent=""; $("bkShare").hidden=!navigator.share; }
+  else if(t.id==="bkMake"){ $("bkIn").hidden=true; $("bkOut").hidden=false; $("bkCode").value=makeBackup(); store.lastBk=Date.now(); save(); renderNotes(); $("bkMsg").textContent=""; $("bkShare").hidden=!navigator.share; }
   else if(t.id==="bkOpen"){ $("bkOut").hidden=true; $("bkIn").hidden=false; $("bkInMsg").textContent=""; $("bkPaste").focus(); }
   else if(t.id==="bkCopy"){
     const code=$("bkCode").value;
@@ -427,8 +443,8 @@ document.addEventListener("click", e=>{
   else if(t.id==="retryWrong"){ store.mode="wrong"; store.group="all"; save(); renderExam(); start(); }
   else if(t.id==="resetBtn"){
     const c=$("resetConfirm");
-    if(c.hidden){ c.hidden=false; c.textContent="한 번 더 누르면 기록과 오답 노트가 지워져요."; t.textContent="정말 지우기"; }
-    else { store.solved=0; store.correct=0; store.wrong={}; store.wc={}; store.last={}; store.lastSel={}; store.lt={}; store.done={}; save(); renderNotes(); c.hidden=true; t.textContent="기록 지우기"; renderStats(); renderExam(); }
+    if(c.hidden){ c.hidden=false; c.textContent="한 번 더 누르면 푼 문제 수와 정답률만 0으로 돌아가요. 오답 노트는 절대 지워지지 않아요."; t.textContent="통계 초기화"; }
+    else { store.solved=0; store.correct=0; save(); c.hidden=true; t.textContent="통계만 초기화"; renderStats(); renderExam(); }
   }
 });
 document.addEventListener("keydown", e=>{
@@ -447,4 +463,6 @@ document.addEventListener("keydown", e=>{
   else if(e.key==="Enter"){ e.preventDefault(); quiz.shown ? next() : check(); }
 });
 
+try{ const m = JSON.parse(localStorage.getItem(LS_MIRROR)||"null"); if(m && m.wc) mergeObj(m, false); }catch(e){}
 renderExam(); renderStats(); renderNotes(); start(false);
+idbGet().then(m=>{ if(m && m.wc){ const before=JSON.stringify(store.wc); mergeObj(m, false); if(JSON.stringify(store.wc)!==before){ renderNotes(); renderStats(); renderExam(); } } });
