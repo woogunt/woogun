@@ -260,7 +260,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch(e){} }
   let enc;
-  try { enc = await (await fetch('data.enc?b=mx77g0ag')).json(); }
+  try { enc = await (await fetch('data.enc?b=mx77l6ww')).json(); }
   catch(e) { $('loading').textContent = '처음에는 인터넷에 연결된 상태로 한 번 열어 주세요. 그 뒤로는 데이터 없이도 열려요.'; return; }
   async function decryptWith(key){
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:u8(enc.iv)}, key, u8(enc.ct));
@@ -274,7 +274,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
     window.__DATA = data;
     $('loading').hidden = true; $('lock').hidden = true; $('app').hidden = false;
     const v = $('ver'); if (v) v.textContent = data.version + ' 업데이트 · ';
-    const s = document.createElement('script'); s.src = 'app.js?b=mx77g0ag'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'app.js?b=mx77l6ww'; document.body.appendChild(s);
   }
   let saved = null; try { saved = localStorage.getItem(KEY); } catch(e){}
   if (saved) {

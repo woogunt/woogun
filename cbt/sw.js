@@ -1,6 +1,6 @@
-// 산업안전 CBT 서비스 워커 — 빌드 mx77g0ag
+// 산업안전 CBT 서비스 워커 — 빌드 mx77l6wx
 // 인터넷이 되면 최신본을 받아 저장하고, 안 되면 저장본으로 열어요.
-const CACHE = 'cbt-mx77g0ag';
+const CACHE = 'cbt-mx77l6wx';
 const CORE = ['./', './index.html', './app.js', './data.enc', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting()));
