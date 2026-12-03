@@ -10,10 +10,11 @@ let js = s.slice(scriptStart, scriptEnd);
 const cut = (startTok, endTok) => { const a = js.indexOf(startTok); const b = js.indexOf(endTok, a) + endTok.length; if(a<0||b<endTok.length) throw new Error('못 찾음 '+startTok); return [a,b]; };
 const [qa,qb] = cut('const Q = [', '\n];'); const qSrc = js.slice(qa,qb);
 const [pa,pb] = cut('const P_RAW = {', '\n]};'); const pSrc = js.slice(pa,pb);
-const ctx = {}; vm.runInNewContext(qSrc.replace('const Q','globalThis.Q') + '\n' + pSrc.replace('const P_RAW','globalThis.P_RAW'), ctx);
+const [fa,fb] = cut('const FIG = ', '};'); const fSrc = js.slice(fa,fb);
+const ctx = {}; vm.runInNewContext(qSrc.replace('const Q','globalThis.Q') + '\n' + pSrc.replace('const P_RAW','globalThis.P_RAW') + '\n' + fSrc.replace('const FIG','globalThis.FIG'), ctx);
 const version = new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric'}) + ' ' + new Date().toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});
-const data = { version, Q: ctx.Q, P_RAW: ctx.P_RAW };
-js = js.slice(0,qa) + 'const Q = window.__DATA.Q;' + js.slice(qb, pa) + 'const P_RAW = window.__DATA.P_RAW;' + js.slice(pb);
+const data = { version, Q: ctx.Q, P_RAW: ctx.P_RAW, FIG: ctx.FIG };
+js = js.slice(0,qa) + 'const Q = window.__DATA.Q;' + js.slice(qb, pa) + 'const P_RAW = window.__DATA.P_RAW;' + js.slice(pb, fa) + 'const FIG = window.__DATA.FIG || {};' + js.slice(fb);
 js = js.replaceAll('이 기기 브라우저에만 저장돼요', '이 휴대폰에만 저장돼요');
 // 암호화 (PBKDF2-SHA256 → AES-GCM-256)
 const b64 = u8 => Buffer.from(u8).toString('base64');
