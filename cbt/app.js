@@ -304,6 +304,41 @@ function renderStats(){
   $("qCount").textContent = Q.length;
 }
 
+const BK_KEYS = ["wc","last","lastSel","lt","done","lastPos"];
+function b64e(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64d(str){ return decodeURIComponent(escape(atob(str))); }
+function makeBackup(){
+  const o = {app:"safety-cbt", v:1, at:Date.now(), solved:store.solved, correct:store.correct};
+  BK_KEYS.forEach(k=>o[k]=store[k]||{});
+  return "CBT1:" + b64e(JSON.stringify(o));
+}
+function mergeBackup(code){
+  code = code.trim().replace(/\s+/g,"");
+  if(!code.startsWith("CBT1:")) throw new Error("form");
+  const o = JSON.parse(b64d(code.slice(5)));
+  if(o.app!=="safety-cbt") throw new Error("app");
+  BK_KEYS.forEach(k=>{ store[k]=store[k]||{}; o[k]=o[k]||{}; });
+  let added=0;
+  Object.keys(o.wc).forEach(id=>{
+    const mine = store.wc[id]||0, theirs = o.wc[id]||0;
+    if(!mine && theirs) added++;
+    const theirsNewer = (o.lt[id]||0) > (store.lt[id]||0);
+    store.wc[id] = Math.max(mine, theirs);
+    if(theirsNewer || !mine){
+      if(o.last[id]!==undefined) store.last[id]=o.last[id];
+      if(o.lastSel[id]!==undefined) store.lastSel[id]=o.lastSel[id];
+      if(o.lastPos[id]!==undefined) store.lastPos[id]=o.lastPos[id];
+      if(o.lt[id]) store.lt[id]=o.lt[id];
+      if(o.done[id]) store.done[id]=1; else delete store.done[id];
+    }
+  });
+  Object.keys(o.last).forEach(id=>{ if(store.last[id]===undefined) store.last[id]=o.last[id]; });
+  store.solved = Math.max(store.solved||0, o.solved||0);
+  store.correct = Math.max(store.correct||0, o.correct||0);
+  save();
+  return {added, total:Object.keys(o.wc).length};
+}
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
 function hotMsg(q){
   const c = store.wc[q.id]||0;
   if(store.last[q.id]!=="x" || c<2) return "";
@@ -361,6 +396,19 @@ document.addEventListener("click", e=>{
   else if(t.dataset.master){ store.done[t.dataset.master]=1; save(); renderNotes(); renderStats(); renderExam(); }
   else if(t.id==="noteMoreBtn"){ store.noteMore=(store.noteMore||0)+1; renderNotes(); }
   else if(t.id==="noteStart"){ store.mode = store.noteTab==="hot"?"hot":"wrong"; store.group="all"; save(); renderExam(); start(); $("stage").scrollIntoView({block:"start"}); }
+  else if(t.id==="bkMake"){ $("bkIn").hidden=true; $("bkOut").hidden=false; $("bkCode").value=makeBackup(); $("bkMsg").textContent=""; $("bkShare").hidden=!navigator.share; }
+  else if(t.id==="bkOpen"){ $("bkOut").hidden=true; $("bkIn").hidden=false; $("bkInMsg").textContent=""; $("bkPaste").focus(); }
+  else if(t.id==="bkCopy"){
+    const code=$("bkCode").value;
+    const done=()=>{ $("bkMsg").textContent="복사했어요. 메모 앱에 붙여넣어 보관하세요."; };
+    const fail=()=>{ $("bkCode").focus(); $("bkCode").select(); $("bkMsg").textContent="자동 복사가 안 돼요. 선택된 코드를 길게 눌러 복사해 주세요."; };
+    try{ navigator.clipboard.writeText(code).then(done, fail); }catch(e){ fail(); }
+  }
+  else if(t.id==="bkShare"){ try{ navigator.share({title:"산업안전 CBT 기록 백업", text:$("bkCode").value}).catch(()=>{}); }catch(e){} }
+  else if(t.id==="bkLoad"){
+    try{ const r=mergeBackup($("bkPaste").value); $("bkInMsg").textContent=`불러왔어요. 틀린 문제 ${r.total}개 중 새로 ${r.added}개를 합쳤어요.`; $("bkPaste").value=""; renderNotes(); renderStats(); renderExam(); }
+    catch(e){ $("bkInMsg").textContent="코드를 읽지 못했어요. CBT1:로 시작하는 백업 코드 전체를 붙여넣었는지 확인해 주세요."; }
+  }
   else if(t.id==="checkBtn") check();
   else if(t.id==="peekBtn") practicePeek();
   else if(t.id==="mPeekBtn") mockPeek();
