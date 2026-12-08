@@ -623,6 +623,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 .topbar .gear{flex:none;width:40px;height:40px}.chat-in textarea{text-align:left}
 #h-left-sub{display:block;margin-top:4px;font-size:.8rem;color:var(--muted);line-height:1.5}
 #h-left-sub span{white-space:nowrap}.hl-note{font-size:.72rem;opacity:.85}
+.recur-i{cursor:pointer}.recur-i:active{background:var(--soft)}
+.rc-row.rc-edit{cursor:pointer}.rc-row.rc-edit:active{background:var(--soft);border-radius:12px}
 </style>
 
 </head>
@@ -952,7 +954,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
         <label id="r-cat-box">항목<select id="r-cat"></select></label>
         <label id="r-acc-box" hidden>계좌<select id="r-acc"></select></label>
       </div>
-      <div class="actions"><button class="btn" id="r-add" type="button">등록</button></div>
+      <div class="actions"><button class="btn" id="r-add" type="button">등록</button><button class="chip" id="r-cancel" type="button" hidden>수정 취소</button></div>
     </section>
   </div>
 </dialog>
@@ -2749,6 +2751,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
         const [ic, bg] = kind === 'save' ? ['🐷', '#E8F7EF'] : CAT_ICON({ type: 'spend', cat: r.cat });
         const el = document.createElement('div'); el.className = 'rc-row rc-edit';
         el.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${kind === 'save' ? '저축' : r.cat}</small></span><span class="rc-r"><b class="${kind === 'save' ? 'sav' : ''}">${fmt(r.amount)}원</b><small class="rc-dd2">${dd === 0 ? '오늘' : 'D-' + dd}</small></span><button class="del" type="button" aria-label="삭제">×</button>`;
+        el.addEventListener('click', e => { if (!e.target.closest('.del')) startRecEdit(r); });
         el.querySelector('.tx-w b').textContent = r.name; let armedR = false; const del = el.querySelector('.del');
         del.addEventListener('click', () => { if (!armedR) { armedR = true; del.textContent = '삭제'; del.classList.add('armed'); setTimeout(() => { armedR = false; del.textContent = '×'; del.classList.remove('armed'); }, 2500); return; }
           state.recurring = rs.filter(x => x.id !== r.id); save(); renderRecur(); appRender(); });
@@ -2765,9 +2768,30 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
   document.querySelectorAll('[data-rkind]').forEach(b => b.addEventListener('click', () => { rKind = b.dataset.rkind; renderRecur(); }));
   $('r-amount').addEventListener('input', e => { const v = parseNum(e.target.value); e.target.value = v ? fmt(v) : ''; });
   $('r-name').addEventListener('input', e => { if (rKind === 'spend') { const g = catGuess(e.target.value); const v = g.group + '|' + g.cat; if ([...$('r-cat').options].some(o => o.value === v)) $('r-cat').value = v; } });
+  var recEditId = null;
+  function setRecFormMode() { const ed = !!recEditId; $('r-add').textContent = ed ? '수정 저장' : '등록'; $('r-cancel').hidden = !ed; document.querySelector('#sheetRecur .sim-sec .label').textContent = ed ? '항목 수정' : '새로 등록'; }
+  function startRecEdit(r) {
+    recEditId = r.id; rKind = r.kind === 'save' ? 'save' : 'spend';
+    $('r-name').value = r.name; $('r-amount').value = fmt(r.amount); $('r-day').value = r.day;
+    if (rKind === 'spend') { renderRecur(); $('r-cat').value = (r.group || 'fixed') + '|' + r.cat; } else renderRecur();
+    if (rKind === 'save' && r.account) { renderRecur(); $('r-acc').value = r.account; }
+    setRecFormMode(); $('r-name').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('r-name').focus();
+  }
+  function endRecEdit() { recEditId = null; $('r-name').value = ''; $('r-amount').value = ''; $('r-day').value = ''; setRecFormMode(); }
+  $('r-cancel').addEventListener('click', () => { endRecEdit(); renderRecur(); });
   $('r-add').addEventListener('click', () => {
     const name = $('r-name').value.trim(), amount = parseNum($('r-amount').value), day = Math.min(31, Math.max(1, parseNum($('r-day').value)));
     if (!name || !amount || !parseNum($('r-day').value)) { flash('이름, 금액, 결제일을 모두 적어 주세요'); return; }
+    if (recEditId) { // 수정: 기존 항목 바꾸기 + 이번 달에 이미 기록된 같은 항목도 금액·이름 맞추기
+      const rs = state.recurring || [], old = rs.find(x => x.id === recEditId); if (!old) { endRecEdit(); return; }
+      const up = Object.assign({}, old, { name, amount, day, kind: rKind });
+      if (rKind === 'save') { up.account = old.kind === 'save' && old.account ? old.account : rAccFor(name); delete up.group; delete up.cat; }
+      else { const [g, c] = $('r-cat').value.split('|'); up.group = g; up.cat = c; delete up.account; }
+      state.recurring = rs.map(x => x.id === old.id ? up : x);
+      const k = ymKey(new Date().getFullYear(), new Date().getMonth());
+      LEDGER().forEach(e => { if (e.rid === old.id && (e.date || '').startsWith(k)) { e.amount = amount; e.memo = name; e.type = up.kind === 'save' ? 'save' : 'spend'; if (up.kind === 'save') { e.account = up.account; delete e.group; delete e.cat; } else { e.group = up.group; e.cat = up.cat; delete e.account; } } });
+      save(); renderResult(); renderRecur(); appRender(); endRecEdit(); renderRecur(); flash(`‘${name}’을 고쳤어요`); return;
+    }
     const r = { id: newId(), name, amount, day, kind: rKind, since: ymKey(new Date().getFullYear(), new Date().getMonth()) };
     if (rKind === 'save') { r.account = rPresetAcc && rPresetAcc.name === name ? rPresetAcc.id : rAccFor(name); rPresetAcc = null; } else { const [g, c] = $('r-cat').value.split('|'); r.group = g; r.cat = c; }
     state.recurring = (state.recurring || []).concat(r); $('r-name').value = ''; $('r-amount').value = ''; $('r-day').value = '';
