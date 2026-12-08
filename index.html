@@ -621,6 +621,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 #homeChat,#homeRefresh{margin-left:0}
 .topbar .app-title{white-space:nowrap;flex:none}.topbar #syncMirror{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topbar .gear{flex:none;width:40px;height:40px}.chat-in textarea{text-align:left}
+#h-left-sub{display:block;margin-top:4px;font-size:.8rem;color:var(--muted);line-height:1.5}
+#h-left-sub span{white-space:nowrap}.hl-note{font-size:.72rem;opacity:.85}
 </style>
 
 </head>
@@ -2229,12 +2231,25 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
   function setMnavTitles() { document.querySelectorAll('.mnav-t').forEach(el => el.textContent = `${state.year}년 ${state.month + 1}월`); }
 
   // ── 홈 ──
+  // 이번 달에 아직 자동 기록되지 않은 고정 항목(예정) — 저축·고정비가 남은 돈에서 빠지도록
+  function pendingRecur(y, m) {
+    const cur = new Date(), key = ymKey(y, m);
+    if (y * 12 + m < cur.getFullYear() * 12 + cur.getMonth()) return []; // 지난 달은 예정 아님
+    return (state.recurring || []).filter(r => {
+      if (r.since && r.since > key) return false;
+      const id = `r_${r.id}_${key}`;
+      return !LEDGER().some(e => e.id === id || (e.rid === r.id && e.date.startsWith(key)));
+    });
+  }
   function renderHome() {
     const y = state.year, m = state.month, list = entriesOf(y, m);
-    const inc = sumOf(list, isInc), sp = sumOf(list, isSpend), sv = sumOf(list, isSave), left = inc - sp - sv;
+    const inc = sumOf(list, isInc), sp = sumOf(list, isSpend), sv = sumOf(list, isSave);
+    const pend = pendingRecur(y, m), pSave = pend.filter(r => r.kind === 'save').reduce((a, r) => a + r.amount, 0), pFix = pend.filter(r => r.kind !== 'save').reduce((a, r) => a + r.amount, 0);
+    const fixRec = sumOf(list, e => isSpend(e) && e.group === 'fixed'), liveRec = sp - fixRec;
+    const saveAll = sv + pSave, fixAll = fixRec + pFix, left = inc - liveRec - saveAll - fixAll;
     $('h-period').textContent = `${m + 1}월 남은 돈 (${m + 1}/1~${m + 1}/${daysIn(y, m)})`;
     $('h-left').innerHTML = `${left < 0 ? '−' : ''}${fmt(Math.abs(left))}<small>원</small>`; $('h-left').classList.toggle('neg', left < 0);
-    $('h-left-sub').textContent = `수입 ${fmt(inc)} − 지출 ${fmt(sp)} − 저축 ${fmt(sv)}`;
+    $('h-left-sub').innerHTML = `<span>저축 ${fmt(saveAll)}</span> · <span>고정 ${fmt(fixAll)}</span> · <span>지출 ${fmt(liveRec)}</span>${pend.length ? `<br><small class="hl-note">고정·저축 ${pend.length}건은 아직 날짜가 안 와서 미리 뺐어요</small>` : ''}`;
     const ib = (state.inbox || []).length, card = $('h-inbox'); card.hidden = !ib;
     card.innerHTML = `<span class="ib-ic">${ib}</span><span><b>확인 대기 ${ib}건</b><small>결제 알림으로 들어온 기록을 확인해 주세요</small></span><span class="go">확인하기 ›</span>`;
     $('h-trio').innerHTML = `<div class="tile income"><span>수입</span><b>+${fmt(inc)}</b></div><div class="tile spend"><span>지출</span><b>−${fmt(sp)}</b></div><div class="tile save"><span>저축</span><b>${fmt(sv)}</b></div>`;
