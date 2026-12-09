@@ -60,6 +60,7 @@ try{
 Object.keys(store.wrong||{}).forEach(id=>{ if(!store.wc[id]) store.wc[id]=1; }); store.wrong={};
 const HOT = 2;
 function inNote(id){ return (store.wc[id]||0)>0 && !store.done[id]; }
+function isToday(id){ const t=store.lt&&store.lt[id]; if(!t) return false; const a=new Date(t), b=new Date(); return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
 function isHot(id){ return inNote(id) && store.wc[id]>=HOT; }
 store.lastPos = store.lastPos || {};
 function seen(id){ return !!(store.last[id] || store.wc[id]); }
@@ -104,6 +105,7 @@ function pool(){
   let p = Q.filter(x => subs.includes(x.s));
   if(store.mode==="wrong") p = p.filter(x => inNote(x.id));
   if(store.mode==="hot") p = p.filter(x => isHot(x.id));
+  if(store.mode==="today") p = p.filter(x => isToday(x.id) && store.wc[x.id]>0);
   return p;
 }
 function fmt(ms){ const s=Math.max(0,Math.ceil(ms/1000)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
@@ -131,7 +133,7 @@ function renderExam(){
     $("startBtn").textContent = "새 모의고사 시작";
   } else {
     const p = pool();
-    $("poolInfo").textContent = store.mode==="wrong" ? `오답 노트 ${p.length}문제` : store.mode==="hot" ? `자주 틀린 문제 ${p.length}개` : `출제 가능 ${p.length}문제`;
+    $("poolInfo").textContent = store.mode==="wrong" ? `오답 노트 ${p.length}문제` : store.mode==="hot" ? `자주 틀린 문제 ${p.length}개` : store.mode==="today" ? `오늘 틀린 문제 ${p.length}개` : `출제 가능 ${p.length}문제`;
     $("startBtn").textContent = "새로 출제";
   }
 }
@@ -139,7 +141,7 @@ function renderExam(){
 /* ── 연습 모드 ── */
 function startPractice(){
   const p = shuffle(pool());
-  const always = store.mode==="wrong" || store.mode==="hot";
+  const always = store.mode==="wrong" || store.mode==="hot" || store.mode==="today";
   quiz = {type:"practice", list: (store.mode==="five" ? p.slice(0,5) : p).map(q=>prep(q, always)), idx:0, sel:null, shown:false, log:[]};
   renderStage();
 }
@@ -188,7 +190,7 @@ function renderStage(){
   if(quiz.type==="mock") return quiz.done ? renderMockResult() : renderMock();
   const st = $("stage");
   if(!quiz.list.length){
-    st.innerHTML = `<h2>${store.mode==="hot"?"자주 틀린 문제가 아직 없어요":store.mode==="wrong"?"오답 노트가 비어 있어요":"이 과목에는 아직 문제가 없어요"}</h2><p class="sub">${store.mode==="hot"?"같은 문제를 2번 이상 틀리면 여기에 모여요.":store.mode==="wrong"?"문제를 풀다 틀리면 여기에 모여요. 모의고사나 랜덤 5문제로 먼저 풀어 보세요.":"다른 과목을 고르거나, 채팅으로 문제를 보내주시면 추가해 드릴게요."}</p>`;
+    st.innerHTML = `<h2>${store.mode==="today"?"오늘 틀린 문제가 없어요":store.mode==="hot"?"자주 틀린 문제가 아직 없어요":store.mode==="wrong"?"오답 노트가 비어 있어요":"이 과목에는 아직 문제가 없어요"}</h2><p class="sub">${store.mode==="today"?"오늘 문제를 풀다 틀리면 여기에 모여요.":store.mode==="hot"?"같은 문제를 2번 이상 틀리면 여기에 모여요.":store.mode==="wrong"?"문제를 풀다 틀리면 여기에 모여요. 모의고사나 랜덤 5문제로 먼저 풀어 보세요.":"다른 과목을 고르거나, 채팅으로 문제를 보내주시면 추가해 드릴게요."}</p>`;
     return;
   }
   if(quiz.idx >= quiz.list.length) return renderResult();
@@ -366,18 +368,19 @@ function renderNotes(){
   const all = Object.keys(store.wc).filter(id=>byId[id] && inNote(id));
   const hot = all.filter(isHot);
   const done = Object.keys(store.wc).filter(id=>byId[id] && store.done[id]);
-  const tab = ["hot","done"].includes(store.noteTab) ? store.noteTab : "all";
+  const today = Object.keys(store.wc).filter(id=>byId[id] && store.wc[id]>0 && isToday(id));
+  const tab = ["hot","done","today"].includes(store.noteTab) ? store.noteTab : "all";
   const nag=$("bkNag"), days = store.lastBk ? Math.floor((Date.now()-store.lastBk)/864e5) : null;
   if(all.length+done.length && (days===null || days>=7)){ nag.hidden=false; nag.innerHTML = `💾 ${days===null?"아직 백업한 적이 없어요":"마지막 백업이 "+days+"일 전이에요"}. 휴대폰을 바꾸거나 앱을 지워도 오답을 지키려면 아래 「기록 백업하기」로 코드를 저장해 두세요.`; } else nag.hidden=true;
   document.querySelectorAll("[data-note]").forEach(b=>{
     b.setAttribute("aria-pressed", b.dataset.note===tab);
-    b.textContent = b.dataset.note==="hot" ? "자주 틀린 문제 "+hot.length : b.dataset.note==="done" ? "외운 문제 "+done.length : "전체 오답 "+all.length;
+    b.textContent = b.dataset.note==="today" ? "오늘 틀린 문제 "+today.length : b.dataset.note==="hot" ? "자주 틀린 문제 "+hot.length : b.dataset.note==="done" ? "외운 문제 "+done.length : "전체 오답 "+all.length;
   });
-  const ids = (tab==="hot"?hot:tab==="done"?done:all).sort((a,b)=>(store.wc[b]-store.wc[a])||((store.lt[b]||0)-(store.lt[a]||0)));
+  const ids = (tab==="today"?today:tab==="hot"?hot:tab==="done"?done:all).sort((a,b)=>(store.wc[b]-store.wc[a])||((store.lt[b]||0)-(store.lt[a]||0)));
   $("noteStart").disabled = !ids.length || tab==="done";
   const box = $("noteList");
   if(!ids.length){
-    box.innerHTML = `<p class="sub">${tab==="done"?"「다 외웠어요」를 누른 문제가 여기에 보관돼요. 지워지지 않고, 언제든 오답 노트로 되돌릴 수 있어요.":tab==="hot"?"같은 문제를 2번 이상 틀리면 여기에 모여요. 아직 없어요.":"아직 틀린 문제가 없어요. 모의고사나 기출 회차를 풀면 틀린 문제가 자동으로 모여요."}</p>`;
+    box.innerHTML = `<p class="sub">${tab==="today"?"오늘 틀린 문제가 아직 없어요. 오늘 문제를 풀다 틀리면 여기에 모여요.":tab==="done"?"「다 외웠어요」를 누른 문제가 여기에 보관돼요. 지워지지 않고, 언제든 오답 노트로 되돌릴 수 있어요.":tab==="hot"?"같은 문제를 2번 이상 틀리면 여기에 모여요. 아직 없어요.":"아직 틀린 문제가 없어요. 모의고사나 기출 회차를 풀면 틀린 문제가 자동으로 모여요."}</p>`;
     return;
   }
   const lim = 20 + (store.noteMore||0)*20;
@@ -416,7 +419,7 @@ document.addEventListener("click", e=>{
   else if(t.dataset.unmaster){ delete store.done[t.dataset.unmaster]; save(); renderNotes(); renderStats(); renderExam(); }
   else if(t.dataset.master){ store.done[t.dataset.master]=1; save(); renderNotes(); renderStats(); renderExam(); }
   else if(t.id==="noteMoreBtn"){ store.noteMore=(store.noteMore||0)+1; renderNotes(); }
-  else if(t.id==="noteStart"){ store.mode = store.noteTab==="hot"?"hot":"wrong"; store.group="all"; save(); renderExam(); start(); $("stage").scrollIntoView({block:"start"}); }
+  else if(t.id==="noteStart"){ store.mode = store.noteTab==="hot"?"hot":store.noteTab==="today"?"today":"wrong"; store.group="all"; save(); renderExam(); start(); $("stage").scrollIntoView({block:"start"}); }
   else if(t.id==="bkMake"){ $("bkIn").hidden=true; $("bkOut").hidden=false; $("bkCode").value=makeBackup(); store.lastBk=Date.now(); save(); renderNotes(); $("bkMsg").textContent=""; $("bkShare").hidden=!navigator.share; }
   else if(t.id==="bkOpen"){ $("bkOut").hidden=true; $("bkIn").hidden=false; $("bkInMsg").textContent=""; $("bkPaste").focus(); }
   else if(t.id==="bkCopy"){
