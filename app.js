@@ -278,7 +278,7 @@
   let artifactBackend = null; // claude.ai 링크(아티팩트)의 공유 저장소
   async function sync() {
     if (artifactBackend) return artifactBackend;
-    if (!syncMod) syncMod = await import("./sync.js?v=2026120907262"); // 버전 표시로 예전 저장본 대신 새 파일
+    if (!syncMod) syncMod = await import("./sync.js?v=2026120907323"); // 버전 표시로 예전 저장본 대신 새 파일
     await syncMod.init();
     return syncMod;
   }
@@ -604,7 +604,7 @@
         inner = `<textarea name="${f.name}" rows="${f.rows || 5}" ${req} ${ph} ${ml}>${esc(v)}</textarea>`; break;
       case "seg":
         inner = `<input type="hidden" name="${f.name}" value="${esc(v)}" />
-          <div class="seg seg-input ${f.colored ? "seg-own" : ""}" data-seg="${f.name}">${f.options.map((o) =>
+          <div class="seg seg-input ${f.colored ? "seg-own" : ""} ${f.wrap ? "seg-wrap" : ""}" data-seg="${f.name}">${f.options.map((o) =>
             `<button type="button" data-v="${esc(o.value)}" class="${f.colored ? "own-" + esc(o.value) : ""} ${o.value === v ? "on" : ""}">${esc(o.label)}</button>`).join("")}</div>`;
         break;
       case "select":
@@ -1065,13 +1065,23 @@
       },
     },
     bucket: {
-      name: "버킷리스트", page: "bucket",
+      name: "버킷리스트", page: "bucket", cls: "half",
       html() {
-        const total = state.bucket.length, done = state.bucket.filter((x) => x.done).length;
-        const next = state.bucket.filter((x) => !x.done).slice(0, 3);
+        const all = bucketItems(), total = all.length, done = all.filter((x) => x.done).length;
+        const next = all.filter((x) => !x.done).slice(0, 3);
         return `<div class="w-title"><span><span class="em">✅</span>버킷리스트</span><span class="side">${done}/${total}</span></div>
           <div class="progress"><div style="width:${total ? (done / total) * 100 : 0}%"></div></div>
-          ${next.length ? `<ul class="list">${next.map((x) => `<li><span class="grow">${esc(x.title)}</span></li>`).join("")}</ul>` : `<div class="empty-hint">함께 하고 싶은 일을 적어보세요.</div>`}`;
+          ${next.length ? `<ul class="mini-list">${next.map((x) => `<li>${esc(x.title)}</li>`).join("")}</ul>` : `<div class="empty-hint">함께 하고 싶은 일을 적어보세요.</div>`}`;
+      },
+    },
+    wish: {
+      name: "위시리스트", page: "wish", cls: "half",
+      html() {
+        const all = wishItems(), left = all.filter((x) => !x.done);
+        const next = [...left].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 4);
+        return `<div class="w-title"><span><span class="em">💝</span>위시리스트</span><span class="side">${left.length}</span></div>
+          ${next.length ? `<ul class="mini-list">${next.map((x) => `<li><span class="wem">${wishCat(x.cat).em}</span>${esc(x.title)}</li>`).join("")}</ul>`
+            : `<div class="empty-hint">가고 싶은 곳, 먹고 싶은 것을 적어보세요.</div>`}`;
       },
     },
   };
@@ -1246,7 +1256,7 @@
   const NOTIFY_TEXT = {
     diary: "일기를 썼어요 ✍️", comments: "일기에 댓글을 남겼어요 💬", photos: "사진을 올렸어요 📸",
     events: "일정을 추가했어요 📅", records: "기록을 남겼어요 📜", videos: "영상을 올렸어요 🎬", expenses: "데이트 지출을 기록했어요 💰",
-    bucket: "버킷리스트를 추가했어요 ✅", places: "데이트 지도에 표시했어요 🗺️",
+    bucket: "버킷·위시리스트를 추가했어요 💝", places: "데이트 지도에 표시했어요 🗺️",
   };
   const notifyQueue = {};
   let notifyTimer = null;
@@ -1291,7 +1301,19 @@
   // 페이지 (전체 화면)
   // =========================================================
   const pageStack = [];
-  const ui = { calMonth: null, selDate: null, recCat: {}, budgetMonth: null };
+  const ui = { calMonth: null, selDate: null, recCat: {}, budgetMonth: null, wishCat: "all" };
+  // 위시리스트는 버킷리스트와 같은 저장 공간에 kind: "wish"로 저장
+  const WISH_CATS = [
+    { id: "go", em: "📍", label: "가고 싶은 곳", short: "갈 곳" },
+    { id: "eat", em: "🍽️", label: "먹고 싶은 것", short: "먹을 것" },
+    { id: "do", em: "✨", label: "해보고 싶은 것", short: "해볼 것" },
+    { id: "have", em: "🎁", label: "갖고 싶은 것", short: "갖고픈 것" },
+    { id: "etc", em: "💭", label: "기타", short: "기타" },
+  ];
+  const wishCat = (id) => WISH_CATS.find((c) => c.id === id) || WISH_CATS[4];
+  const isWish = (x) => x.kind === "wish";
+  const bucketItems = () => state.bucket.filter((x) => !isWish(x));
+  const wishItems = () => state.bucket.filter(isWish);
 
   function openPage(key, arg) {
     pageStack.push({ key, arg });
@@ -1664,8 +1686,8 @@
       title: "버킷리스트",
       action: () => addBtn("bucket-new"),
       html() {
-        const total = state.bucket.length, done = state.bucket.filter((x) => x.done).length;
-        const sorted = [...state.bucket].sort((a, b) => a.done - b.done);
+        const all = bucketItems(), total = all.length, done = all.filter((x) => x.done).length;
+        const sorted = [...all].sort((a, b) => a.done - b.done);
         return `<div class="card"><div class="w-title"><span>함께 이룬 꿈</span><span class="side">${done}/${total}</span></div>
           <div class="progress"><div style="width:${total ? (done / total) * 100 : 0}%"></div></div>
           <ul class="list checklist">${sorted.map((x) => `<li class="${x.done ? "done" : ""}">
@@ -1673,6 +1695,28 @@
             <span class="grow">${esc(x.title)}</span>
             <button class="del" data-action="del" data-coll="bucket" data-id="${esc(x.id)}" aria-label="삭제">✕</button></li>`).join("")
             || `<li class="empty">함께 하고 싶은 일을 적어보세요</li>`}</ul></div>`;
+      },
+    },
+
+    // ---- 위시리스트 ----
+    wish: {
+      title: "위시리스트",
+      action: () => addBtn("wish-new"),
+      html() {
+        const cur = ui.wishCat;
+        const all = wishItems();
+        const list = all.filter((x) => cur === "all" || x.cat === cur)
+          .sort((a, b) => a.done - b.done || (b.at || 0) - (a.at || 0));
+        const count = (id) => all.filter((x) => !x.done && (id === "all" || x.cat === id)).length;
+        return `<div class="chip-row">${[{ id: "all", em: "", label: "전체" }, ...WISH_CATS].map((c) =>
+            `<button class="chip ${c.id === cur ? "on" : ""}" data-action="wish-cat" data-v="${c.id}">${c.em ? c.em + " " : ""}${c.label}${count(c.id) ? ` <b>${count(c.id)}</b>` : ""}</button>`).join("")}</div>
+          <div class="card"><ul class="list checklist">${list.map((x) => `<li class="${x.done ? "done" : ""}">
+            <input type="checkbox" data-action="bucket-toggle" data-id="${esc(x.id)}" ${x.done ? "checked" : ""} aria-label="해봤어요" />
+            <span class="grow" data-action="wish-edit" data-id="${esc(x.id)}" style="cursor:pointer">${wishCat(x.cat).em} ${esc(x.title)}
+              <div class="muted small">${esc(nameOf(x.by))}${x.memo ? " · " + esc(x.memo) : ""}</div></span>
+            <button class="del" data-action="del" data-coll="bucket" data-id="${esc(x.id)}" aria-label="삭제">✕</button></li>`).join("")
+            || `<li class="empty" style="flex-direction:column"><span>${cur === "all" ? "아직 위시리스트가 비어 있어요" : wishCat(cur).label + "을 적어보세요"}</span><button class="btn primary full" data-action="wish-new">💝 추가하기</button></li>`}</ul></div>
+          <p class="muted small" style="text-align:center">이룬 건 체크하면 아래로 내려가요.</p>`;
       },
     },
 
@@ -1828,6 +1872,25 @@
     }
   }
 
+  function wishForm(x) {
+    const cur = ui.wishCat !== "all" ? ui.wishCat : "go";
+    openForm({
+      title: x ? "위시리스트 수정" : "위시리스트 추가",
+      fields: [
+        { name: "cat", label: "종류", type: "seg", wrap: true, value: x ? x.cat || "etc" : cur, options: WISH_CATS.map((c) => ({ value: c.id, label: `${c.em} ${c.short}` })) },
+        { name: "title", label: "무엇인가요?", value: x?.title, required: true, max: 50, placeholder: "예) 오사카 유니버셜, 성수 OO 파스타" },
+        { name: "memo", label: "메모 (선택)", value: x?.memo, max: 100, placeholder: "예) 봄에 가기, 링크, 가격" },
+      ],
+      async onSubmit(v) {
+        const data = { kind: "wish", cat: v.cat, title: v.title, memo: v.memo || "" };
+        if (x) await store.update("bucket", x.id, data);
+        else await store.add("bucket", { id: uid(), ...data, done: false });
+        if (ui.wishCat !== "all" && ui.wishCat !== v.cat) ui.wishCat = "all";
+        renderPage();
+      },
+    });
+  }
+
   function recordsPage(group, cats) {
     const cur = ui.recCat[group] || "all";
     const list = state.records.filter((r) => cats.some((c) => c.id === r.cat) && (cur === "all" || r.cat === cur));
@@ -1863,7 +1926,7 @@
     push(state.events, (x) => ({ em: "📅", text: `${n}님이 일정을 추가했어요: ${evMulti(x) ? evRange(x) : fmtW(parse(x.date))} ${x.title}` }));
     push(state.records, (x) => ({ em: "📜", text: `${n}님이 기록을 남겼어요: ${x.title}`, photo: x.photo }));
     push(state.expenses, (x) => ({ em: "💰", text: `${n}님이 지출을 기록했어요: ${x.title} ${won(x.amount)}` }));
-    push(state.bucket, (x) => ({ em: "✅", text: `${n}님이 버킷리스트를 추가했어요: ${x.title}` }));
+    push(state.bucket, (x) => (isWish(x) ? { em: wishCat(x.cat).em, text: `${n}님이 위시리스트에 추가했어요: ${x.title}` } : { em: "✅", text: `${n}님이 버킷리스트를 추가했어요: ${x.title}` }));
     push(state.places, (x) => ({ em: "🗺️", text: `${n}님이 지도에 표시했어요: ${placeName(x.id)}` }));
     return out.sort((a, b) => b.at - a.at).slice(0, 40);
   }
@@ -2163,6 +2226,9 @@
       onSubmit: (v) => store.add("bucket", { id: uid(), title: v.title, done: false }),
     }),
     "bucket-toggle": (el) => store.update("bucket", el.dataset.id, { done: el.checked }),
+    "wish-cat": (el) => { ui.wishCat = el.dataset.v; renderPage(); },
+    "wish-new": () => wishForm(null),
+    "wish-edit": (el) => wishForm(state.bucket.find((x) => x.id === el.dataset.id)),
 
     "exp-new": () => expenseForm(null),
     "exp-edit": (el) => expenseForm(state.expenses.find((x) => x.id === el.dataset.id)),
@@ -2414,7 +2480,7 @@
 
   function pressStart(el, x, y) {
     pressCancel();
-    press = { el, x0: x, y0: y, y, dragging: false, shift: 0 };
+    press = { el, x0: x, y0: y, x, y, dragging: false, shift: 0, shiftX: 0 };
     press.timer = setTimeout(beginDrag, LONG_PRESS_MS);
   }
   function pressCancel() {
@@ -2427,6 +2493,7 @@
     const { el } = press;
     press.dragging = true;
     press.grab = press.y - el.getBoundingClientRect().top;
+    press.grabX = press.x - el.getBoundingClientRect().left;
     el.classList.add("dragging");
     document.body.classList.add("reordering");
     try { if (navigator.vibrate) navigator.vibrate(15); } catch { /* 진동 미지원 */ }
@@ -2436,31 +2503,29 @@
       if (press.y < edge) window.scrollBy(0, -12);
       else if (press.y > innerHeight - edge) window.scrollBy(0, 12);
       else return;
-      dragTo(press.y);
+      dragTo(press.y, press.x);
     }, 16);
   }
-  function dragTo(y) {
+  function dragTo(y, x = press.x) {
     const { el } = press;
-    press.y = y;
-    // 손가락 위치에 맞춰 앞뒤 블럭과 자리를 바꿈
-    const centerY = y - press.grab + el.offsetHeight / 2;
-    let moved = true;
-    while (moved) {
+    press.y = y; press.x = x;
+    // 손가락 위치에 맞춰 앞뒤 블럭과 자리를 바꿈 (반 칸 블럭은 같은 줄에서 좌우로도)
+    const cy = y - press.grab + el.offsetHeight / 2;
+    const cx = x - press.grabX + el.offsetWidth / 2;
+    const before = (b) => (cy < b.top ? true : cy > b.bottom ? false
+      : el.classList.contains("half") && b.width < el.parentNode.clientWidth * 0.75 ? cx < b.left + b.width / 2 : cy < b.top + b.height / 2);
+    let moved = true, guard = 0;
+    while (moved && guard++ < 50) {
       moved = false;
       const prev = el.previousElementSibling, next = el.nextElementSibling;
-      if (prev && prev.matches(".widget[data-w]")) {
-        const b = prev.getBoundingClientRect();
-        if (centerY < b.top + b.height / 2) { el.parentNode.insertBefore(el, prev); moved = true; continue; }
-      }
-      if (next && next.matches(".widget[data-w]")) {
-        const b = next.getBoundingClientRect();
-        if (centerY > b.top + b.height / 2) { el.parentNode.insertBefore(next, el); moved = true; }
-      }
+      if (prev && prev.matches(".widget[data-w]") && before(prev.getBoundingClientRect())) { el.parentNode.insertBefore(el, prev); moved = true; continue; }
+      if (next && next.matches(".widget[data-w]") && !before(next.getBoundingClientRect())) { el.parentNode.insertBefore(next, el); moved = true; }
     }
     el.style.transform = "none";
-    const base = el.getBoundingClientRect().top;
-    press.shift = y - press.grab - base;
-    el.style.transform = `translateY(${press.shift}px) scale(1.03)`;
+    const r0 = el.getBoundingClientRect();
+    press.shift = y - press.grab - r0.top;
+    press.shiftX = el.classList.contains("half") ? x - press.grabX - r0.left : 0;
+    el.style.transform = `translate(${press.shiftX}px, ${press.shift}px) scale(1.03)`;
     scheduleTones();
   }
   function pressEnd() {
@@ -2494,7 +2559,7 @@
   document.addEventListener("touchmove", (e) => {
     if (!press) return;
     const t = e.touches[0];
-    if (press.dragging) { e.preventDefault(); dragTo(t.clientY); }
+    if (press.dragging) { e.preventDefault(); dragTo(t.clientY, t.clientX); }
     else if (Math.hypot(t.clientX - press.x0, t.clientY - press.y0) > 10) pressCancel(); // 스크롤하려는 것
   }, { passive: false });
   document.addEventListener("touchend", pressEnd);
@@ -2515,7 +2580,7 @@
   });
   document.addEventListener("mousemove", (e) => {
     if (!press) return;
-    if (press.dragging) { e.preventDefault(); dragTo(e.clientY); }
+    if (press.dragging) { e.preventDefault(); dragTo(e.clientY, e.clientX); }
     else if (Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 10) pressCancel();
   });
   document.addEventListener("mouseup", pressEnd);
