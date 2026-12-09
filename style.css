@@ -124,12 +124,12 @@ label.row input { width: auto; margin: 0; }
 .today-photo .wd { font-size: 17px; font-weight: 700; }
 .today-photo .d { font-size: 56px; font-weight: 900; line-height: 1; }
 .mini-cal .m { font-weight: 800; font-size: 15px; margin: 0 0 6px 4px; }
-.mini-cal .g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12.5px; font-weight: 600; row-gap: 3px; }
+.mini-cal .g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12.5px; font-weight: 600; row-gap: 5px; }
 .mini-cal .g span { position: relative; display: grid; place-items: center; aspect-ratio: 1; z-index: 0; }
 .sun { color: #e5484d; } .sat { color: #3b6fe0; }
 .mini-cal .today { color: #fff; }
 .mini-cal .today::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: var(--text); z-index: -1; }
-.mini-cal .heart::before { content: ""; position: absolute; background: var(--heart); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; z-index: -1; inset: -2% -6% -10%; }
+.mini-cal .heart::before { content: ""; position: absolute; background: var(--heart); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; z-index: -1; inset: 10% 0 -6%; }
 .mini-cal .today.heart::before { -webkit-mask: none; mask: none; background: var(--text); inset: 8%; border-radius: 50%; }
 
 /* 일기 */
@@ -306,7 +306,7 @@ label.row input { width: auto; margin: 0; }
 .cal-week span { font-size: 12px; color: var(--muted); padding: 6px 0; }
 .cal-grid button { aspect-ratio: 1; border: none; background: none; font-size: 15px; font-weight: 600; border-radius: 50%; cursor: pointer; position: relative; z-index: 0; }
 .cal-grid button.other { opacity: .3; }
-.cal-grid button.heart::before { content: ""; position: absolute; background: var(--heart); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; z-index: -1; inset: 4% 2% -4%; }
+.cal-grid button.heart::before { content: ""; position: absolute; background: var(--heart); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2.6 20 19.2'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center / contain no-repeat; z-index: -1; inset: 11% 2% -3%; }
 .cal-grid button.today { text-decoration: underline; text-underline-offset: 3px; }
 .cal-grid button.sel { background: var(--text); color: #fff; }
 .cal-grid button.sel.heart::before { display: none; }
