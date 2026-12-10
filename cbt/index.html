@@ -224,6 +224,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
     </div>
     <p class="sub">틀린 문제가 여기에 모여요. 같은 문제를 2번 이상 틀리면 <b>자주 틀린 문제</b>로 따로 모아요.</p>
     <div class="seg" role="group" aria-label="오답 노트 보기" style="margin-top:12px">
+      <button id="nt-today" type="button" data-note="today">오늘 틀린 문제</button>
       <button id="nt-all" type="button" data-note="all">전체 오답</button>
       <button id="nt-hot" type="button" data-note="hot">자주 틀린 문제</button>
       <button id="nt-done" type="button" data-note="done">외운 문제</button>
@@ -284,7 +285,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch(e){} }
   let enc;
-  try { enc = await (await fetch('data.enc?b=mx7n2h3n')).json(); }
+  try { enc = await (await fetch('data.enc?b=mxfq3daw')).json(); }
   catch(e) { $('loading').textContent = '처음에는 인터넷에 연결된 상태로 한 번 열어 주세요. 그 뒤로는 데이터 없이도 열려요.'; return; }
   async function decryptWith(key){
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:u8(enc.iv)}, key, u8(enc.ct));
@@ -298,7 +299,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
     window.__DATA = data;
     $('loading').hidden = true; $('lock').hidden = true; $('app').hidden = false;
     const v = $('ver'); if (v) v.textContent = data.version + ' 업데이트 · ';
-    const s = document.createElement('script'); s.src = 'app.js?b=mx7n2h3n'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'app.js?b=mxfq3daw'; document.body.appendChild(s);
   }
   let saved = null; try { saved = localStorage.getItem(KEY); } catch(e){}
   if (saved) {
