@@ -625,6 +625,17 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 #h-left-sub span{white-space:nowrap}.hl-note{font-size:.72rem;opacity:.85}
 .recur-i{cursor:pointer}.recur-i:active{background:var(--soft)}
 .rc-row.rc-edit{cursor:pointer}.rc-row.rc-edit:active{background:var(--soft);border-radius:12px}
+button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}button.tile:active{transform:scale(.97)}
+.ls-top{display:flex;flex-direction:column;gap:2px}.ls-top .hero-num.save{color:var(--save)}.ls-top .hero-num.income{color:var(--accent)}
+.ls-cats{display:flex;flex-direction:column;gap:4px;background:var(--soft);border-radius:18px;padding:8px}
+.ls-cat{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:auto 4px;column-gap:10px;row-gap:6px;align-items:center;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:8px;border-radius:12px;cursor:pointer}
+.ls-cat.on{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ls-cat .tx-ic{width:40px;height:40px;font-size:1.15rem;border-radius:12px;grid-row:1/3}
+.ls-cn{display:flex;flex-direction:column;min-width:0}.ls-cn b{font-weight:700;font-size:.92rem}.ls-cn small{color:var(--muted);font-size:.75rem}
+.ls-cv{font-weight:800;white-space:nowrap}
+.ls-bar{grid-column:2/4;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.ls-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.ls-where{display:flex;flex-direction:column;gap:2px}.ls-w{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--line)}
+.ls-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ls-w small{color:var(--muted);font-size:.75rem}.ls-w b{font-weight:800;white-space:nowrap}
 </style>
 
 </head>
@@ -956,6 +967,16 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
       </div>
       <div class="actions"><button class="btn" id="r-add" type="button">등록</button><button class="chip" id="r-cancel" type="button" hidden>수정 취소</button></div>
     </section>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="sheetList" aria-labelledby="sheetListT">
+  <div class="sheet-h"><b id="sheetListT">지출 내역</b><button class="btn ghost" type="button" data-close>닫기</button></div>
+  <div class="sheet-b">
+    <div class="ls-top" id="ls-top"></div>
+    <div class="ls-cats" id="ls-cats"></div>
+    <div class="ls-where" id="ls-where"></div>
+    <div class="tx-list" id="ls-list"></div>
   </div>
 </dialog>
 
@@ -2254,7 +2275,8 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     $('h-left-sub').innerHTML = `<span>저축 ${fmt(saveAll)}</span> · <span>고정 ${fmt(fixAll)}</span> · <span>지출 ${fmt(liveRec)}</span>${pend.length ? `<br><small class="hl-note">고정·저축 ${pend.length}건은 아직 날짜가 안 와서 미리 뺐어요</small>` : ''}`;
     const ib = (state.inbox || []).length, card = $('h-inbox'); card.hidden = !ib;
     card.innerHTML = `<span class="ib-ic">${ib}</span><span><b>확인 대기 ${ib}건</b><small>결제 알림으로 들어온 기록을 확인해 주세요</small></span><span class="go">확인하기 ›</span>`;
-    $('h-trio').innerHTML = `<div class="tile income"><span>수입</span><b>+${fmt(inc)}</b></div><div class="tile spend"><span>지출</span><b>−${fmt(sp)}</b></div><div class="tile save"><span>저축</span><b>${fmt(sv)}</b></div>`;
+    $('h-trio').innerHTML = `<button type="button" class="tile income" data-ls="income"><span>수입 ›</span><b>+${fmt(inc)}</b></button><button type="button" class="tile spend" data-ls="spend"><span>지출 ›</span><b>−${fmt(sp)}</b></button><button type="button" class="tile save" data-ls="save"><span>저축 ›</span><b>${fmt(sv)}</b></button>`;
+    $('h-trio').querySelectorAll('[data-ls]').forEach(b => b.addEventListener('click', () => openList(b.dataset.ls)));
     $('h-budget').innerHTML = budgetHTML();
     renderHomeRecur();
     // 이번 주 (오늘이 있는 주)
@@ -2275,6 +2297,31 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
     if (!rec.length) box.innerHTML = '<p class="note empty">아직 이번 달 기록이 없어요. 오른쪽 아래 + 를 눌러 월급부터 적어 보세요.</p>';
     if (rec.length) txGroups(box, list.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30));
     const sm = $('syncStatus'); $('syncMirror').textContent = sm ? sm.textContent : ''; $('syncMirror').dataset.s = sm ? sm.dataset.s : '';
+  }
+
+  // ── 수입·지출·저축 눌러서 내역 보기 ──
+  var lsType = 'spend', lsCat = null;
+  function openList(t) { lsType = t; lsCat = null; renderList(); openSheet('sheetList'); }
+  function renderList() {
+    const y = state.year, m = state.month, all = entriesOf(y, m).filter(e => e.type === lsType);
+    const name = { spend: '지출', income: '수입', save: '저축' }[lsType], tot = sumOf(all, () => true);
+    $('sheetListT').textContent = `${m + 1}월 ${name} 내역`;
+    $('ls-top').innerHTML = `<span class="label">${m + 1}월 ${name} 합계 · ${all.length}건</span><div class="hero-num ${lsType}">${fmt(tot)}<small>원</small></div>`;
+    const keyOf = e => lsType === 'save' ? lgAccName(e.account) : (e.cat || '기타');
+    const cats = {}; all.forEach(e => { const k = keyOf(e); cats[k] = (cats[k] || 0) + (e.amount || 0); });
+    const cb = $('ls-cats'); cb.innerHTML = '';
+    Object.entries(cats).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => { const sample = all.find(e => keyOf(e) === k), [ic, bg] = lsType === 'save' ? ['🐷', '#E8F7EF'] : CAT_ICON(sample);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ls-cat' + (lsCat === k ? ' on' : '');
+      b.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="ls-cn"><b></b><small>${tot ? Math.round(v / tot * 100) : 0}%</small></span><b class="ls-cv">${fmt(v)}원</b><span class="ls-bar"><i style="width:${tot ? (v / tot * 100).toFixed(1) : 0}%"></i></span>`;
+      b.querySelector('.ls-cn b').textContent = k; b.addEventListener('click', () => { lsCat = lsCat === k ? null : k; renderList(); }); cb.appendChild(b); });
+    const list = lsCat ? all.filter(e => keyOf(e) === lsCat) : all;
+    // 어디서 많이 썼는지 (가게·내용별)
+    const wh = {}; list.forEach(e => { const k = titleOf(e) || '기타'; (wh[k] = wh[k] || { n: 0, v: 0 }); wh[k].n++; wh[k].v += e.amount || 0; });
+    const top = Object.entries(wh).sort((a, b) => b[1].v - a[1].v).slice(0, 5), wb = $('ls-where');
+    wb.innerHTML = lsType === 'spend' && top.length ? `<span class="label">${lsCat ? lsCat + ' · ' : ''}많이 쓴 곳</span>` : '';
+    if (lsType === 'spend') top.forEach(([k, o]) => { const r = document.createElement('div'); r.className = 'ls-w'; r.innerHTML = '<span></span><small></small><b></b>'; r.querySelector('span').textContent = k; r.querySelector('small').textContent = o.n + '번'; r.querySelector('b').textContent = fmt(o.v) + '원'; wb.appendChild(r); });
+    const lb = $('ls-list'); if (!list.length) { lb.innerHTML = `<p class="note empty">이번 달 ${name} 기록이 없어요.</p>`; return; }
+    txGroups(lb, list);
   }
 
   // ── 달력 ──
@@ -2412,6 +2459,7 @@ dialog.sheet { border-radius: 26px 26px 0 0; }
 
   function appRender() {
     setMnavTitles();
+    try { if ($('sheetList').open) renderList(); } catch (e) {}
     const t = currentTab();
     if (t === 'home') renderHome(); else if (t === 'cal') renderCal(); else if (t === 'stats') renderStats(); else if (t === 'assets') renderAssets(); else renderMore();
   }
