@@ -260,10 +260,40 @@ def classify(job: Job, detail: str, cfg: dict) -> None:
         job.status = "no"
 
 
+def annual_salary_max(text: str) -> float | None:
+    """급여 문구를 연봉(만원)으로 환산. 범위면 최대값 기준. 판단 불가면 None.
+
+    월급 ×12, 시급 ×209시간×12. 사람인처럼 종류 표기가 없으면
+    '만원' 값이 1000 이상이면 연봉, 미만이면 월급 / '원' 값이 10만 미만이면 시급으로 본다.
+    """
+    if not text:
+        return None
+    t = text.replace(",", "")
+    nums = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", t)]
+    if not nums:
+        return None
+    v = max(nums)
+    is_manwon = "만원" in t or "만 원" in t
+    if t.startswith("연봉"):
+        return v if is_manwon else v / 10000
+    if t.startswith("월급"):
+        return (v if is_manwon else v / 10000) * 12
+    if t.startswith("시급"):
+        return v * 209 * 12 / 10000
+    if t.startswith(("일급", "주급", "건당")):
+        return None
+    if is_manwon:
+        return v if v >= 1000 else v * 12
+    if v < 100000:                       # 'NN,NNN 원' → 시급
+        return v * 209 * 12 / 10000
+    return None                          # 일급 등
+
+
 def run(args) -> int:
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     seen = json.loads(SEEN_PATH.read_text(encoding="utf-8")) if SEEN_PATH.exists() else {}
-    errors, found, checked = [], [], []
+    errors, found, checked, high = [], [], [], []
+    high_min = cfg.get("high_salary_min_manwon", 4000)
 
     for site, (search, detail) in SITES.items():
         try:
@@ -272,6 +302,12 @@ def run(args) -> int:
             errors.append(f"{site} 목록 실패: {e}")
             continue
         for job in jobs:
+            # 고연봉 지게차 공고: 교대 여부와 상관없이 목록 급여만으로 판단 (상세 안 열어도 됨)
+            if cfg["keyword"] in f"{job.title} {job.extra.get('summary', '')}":
+                ann = annual_salary_max(job.salary)
+                if ann is not None and ann >= high_min and ("high:" + job.key not in seen or args.all):
+                    job.extra["annual"] = ann
+                    high.append(job)
             if job.key in seen and not args.all:
                 continue
             if cfg["keyword"] not in f"{job.title} {job.extra.get('summary', '')}":
@@ -298,7 +334,8 @@ def run(args) -> int:
 
     lines = [f"# 지게차 채용 알림 ({now:%Y-%m-%d %H:%M} KST)", "",
              f"조건: {cfg['region_name']} · {cfg['keyword']} · 교대근무 / 급여 무관", "",
-             f"새 공고 **{len(match)}건** (교대 확인) · 직접 확인 필요 {len(unknown)}건", ""]
+             f"새 공고 **{len(match)}건** (교대 확인) · 직접 확인 필요 {len(unknown)}건"
+             f" · 연봉 {high_min:,}만원↑ 지게차 {len(high)}건", ""]
 
     def fmt(j: Job) -> list[str]:
         out = [f"- **[{j.site}] {j.title}**",
@@ -309,6 +346,13 @@ def run(args) -> int:
         out.append(f"  - {j.url}")
         return out
 
+    if high:
+        lines += [f"## 연봉 {high_min:,}만원 이상 지게차 공고 (교대 무관)", "",
+                  "_월급×12, 시급×209시간×12로 환산 · 범위는 최대값 기준_", ""]
+        for j in sorted(high, key=lambda x: -x.extra["annual"]):
+            lines += fmt(j)
+            lines[-1:-1] = [f"  - 환산 연봉 약 {j.extra['annual']:,.0f}만원"]
+        lines.append("")
     if match:
         lines += ["## 교대근무 확인된 공고", ""]
         for j in match:
@@ -319,7 +363,7 @@ def run(args) -> int:
         for j in unknown:
             lines += fmt(j)
         lines.append("")
-    if not found:
+    if not found and not high:
         lines += ["오늘은 새로 올라온 조건 맞는 공고가 없습니다.", ""]
     if errors:
         lines += ["## 오류", ""] + [f"- {e}" for e in errors] + [""]
@@ -332,10 +376,13 @@ def run(args) -> int:
         stamp = now.strftime("%Y-%m-%d")
         # 조건에 안 맞는 공고도 기록해서 다음 날 다시 열어보지 않음
         for j in checked:
-            seen[j.key] = {"title": j.title, "status": j.status, "checked": stamp}
+            seen[j.key] = {"title": j.title, "status": j.status, "salary": j.salary, "checked": stamp}
+        for j in high:
+            seen["high:" + j.key] = {"title": j.title, "salary": j.salary, "checked": stamp}
         SEEN_PATH.write_text(json.dumps(seen, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
-    summary = {"new_match": len(match), "new_unknown": len(unknown), "errors": len(errors)}
+    summary = {"new_match": len(match), "new_unknown": len(unknown), "new_high_salary": len(high),
+               "errors": len(errors)}
     print("\nSUMMARY " + json.dumps(summary, ensure_ascii=False))
     return 0
 

@@ -8,5 +8,6 @@
   "shift_regex": "교대|[234]조\\s*[23]교대|주야\\s*(?:맞)?교대|주\\s*/\\s*야간|맞교대|교번",
   "shift_negative_regex": "교대\\s*(?:없|X|x|아님|무)|비교대",
   "min_detail_chars": 400,
-  "delay_sec": 0.7
+  "delay_sec": 0.7,
+  "high_salary_min_manwon": 4000
 }
