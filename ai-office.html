@@ -1,14 +1,15 @@
 <title>AI 직원 오피스</title>
+<meta name="claude:search" content="개인 투자 홈 화면. 시장 지수, 오늘의 매수·매도 신호, 직원 7명의 종목 추천, 애널리스트 5명의 투표 회의, 알림함, 계좌별 자산을 한곳에서 봐요. 파스텔 색 카드와 귀여운 캐릭터 사무실 그림으로 된 주식 대시보드예요.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
   /* Layout: 팀별 방 카드가 나란히(좁으면 세로로) 놓이고, 각 방 위에 매달린 표지판 */
   :root {
     --bg: #FBF6F1;
     --fg: #3E3550;
-    --muted: #8A7F99;
+    --muted: #675D75;
     --card: #FFFFFF;
     --line: #EADFD6;
     --accent: #FF8FA3;
@@ -19,7 +20,7 @@
     --up: #E0384B;
     --down: #2F6FD6;
     --font-display: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-    --font-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -391,6 +392,75 @@
   .s-row .fin { font-family: var(--font-display); font-size: 14px; border-radius: 6px; padding: 0 8px; }
   a.s-row { color: inherit; text-decoration: none; } a.s-row:hover .nm { text-decoration: underline; }
 
+  /* ===== 가독성: 큰 숫자, 진한 회색, 13px 이상 ===== */
+  .home, .simple, .alerts, .assets, .meeting { font-size: 15.5px; line-height: 1.55; }
+  .s-meta { font-size: 13.5px; }
+  .s-title { font-size: 30px; }
+  .s-card { padding: 16px 18px; }
+  .s-card h2 { font-size: 20px; margin-bottom: 10px; }
+  .s-card h2 span { display: block; margin: 1px 0 0; font-size: 13px; }
+  .s-row { padding: 10px 0; align-items: center; }
+  .s-row .nm small { display: block; margin: 1px 0 0; font-size: 13px; }
+  .s-row .v { font-weight: 600; }
+  .s-row .r { font-size: 13px; }
+  .s-warn { font-size: 12.5px; }
+  .s-empty small, .s-foot, .m-ask-note { font-size: 13px; }
+  .tick small, .tick em { font-size: 12.5px; }
+  .h-market .tick strong { font-size: 16px; }
+  .h-tile { min-height: 96px; }
+  .h-tile .h-k { font-size: 16px; }
+  .h-tile small { font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-alerts small { white-space: nowrap; }
+  .chip, .buys b { font-size: 13.5px; padding: 1px 10px; }
+  .rec-row { grid-template-columns: 76px minmax(0, 1fr); padding: 10px 0; }
+  .rec-who { font-size: 17px; }
+  .rec-who small { font-size: 12px; margin-top: 2px; display: inline-block; }
+  .rec-body { font-size: 14px; }
+  .rec-stat { font-size: 13.5px; color: var(--fg); }
+  .rec-stat b { font-weight: 600; color: var(--up); }
+  .rec-rule { font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .rec-none { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .rec-none b { color: var(--fg); font-weight: 600; }
+  .rec-rules { margin-top: 8px; font-size: 13.5px; }
+  .rec-rules summary { cursor: pointer; color: var(--muted); }
+  .rec-rules p { margin: 6px 0 0; } .rec-rules b { font-weight: 600; margin-right: 6px; }
+  .hd-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(64px, 30%) 64px auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+  .hd-row:first-child { border-top: 0; }
+  .hd-row:hover .nm { text-decoration: underline; }
+  .hd-bar { position: relative; height: 10px; background: var(--soft); border-radius: 5px; }
+  .hd-bar::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+  .hd-bar i { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+  .hd-bar i.up { left: 50%; background: var(--up); } .hd-bar i.down { right: 50%; background: var(--down); }
+  .hd-row .v { text-align: right; font-weight: 600; }
+  .vt { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .vt i { width: 7px; height: 14px; border-radius: 2px; }
+  .vt .b { background: #F06C86; } .vt .h { background: #C9C1D3; } .vt .s { background: #6C9CF0; }
+  .al-day { font-family: var(--font-display); font-weight: 400; font-size: 18px; color: var(--fg); margin: 16px 0 2px; }
+  .al-day:first-child { margin-top: 0; }
+  .al-item { padding: 12px 0; }
+  .al-item summary { grid-template-columns: 74px minmax(0, 1fr); }
+  .al-time { font-size: 15px; }
+  .al-time small { font-size: 12px; white-space: nowrap; }
+  .al-title { font-size: 15px; font-weight: 500; line-height: 1.45; }
+  .al-n { display: inline-block; font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 0 7px; margin-right: 6px; background: #FFE3E7; color: #B4233A; vertical-align: 1px; }
+  .al-n.zero { background: var(--soft); color: var(--muted); }
+  .al-mk { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .al-body { font-size: 14.5px; margin-left: 84px; background: var(--soft); border-radius: 12px; padding: 10px 12px; }
+  .al-body b { display: block; font-weight: 600; margin-top: 6px; } .al-body b:first-child { margin-top: 0; }
+  .al-filter button { font-size: 14px; padding: 6px 14px; }
+  .a-share { grid-column: 1 / -1; }
+  .a-share .bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
+  .a-share ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; }
+  .a-share li { display: inline-flex; align-items: center; gap: 6px; } .a-share li i { width: 10px; height: 10px; border-radius: 3px; }
+  .a-share li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .m-reqs { font-size: 14px; gap: 6px; }
+  .m-reqs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: baseline; }
+  .m-reqs small { grid-column: 2; font-size: 13px; }
+  .m-reqs .st { font-size: 12.5px; }
+  .m-bubble { font-size: 13px; } .m-bubble .meth { font-size: 12px; }
+  .m-who small { font-size: 12.5px; }
+  @media (max-width: 520px) { .al-body { margin-left: 0; } .hd-row { grid-template-columns: minmax(0, 1fr) 22% 60px auto; gap: 8px; } }
+
   @media (prefers-reduced-motion: reduce) {
     .person .breath, .person .head, .person .eyes, .ticker-text, .bubble { animation: none; }
   }
@@ -465,11 +535,11 @@
     <a class="h-tile t-office" href="#office"><span class="h-k">AI 오피스</span><b>직원 7명</b><small>단타 팀 4 · 장투 팀 3</small></a>
   </nav>
   <section class="s-card" aria-labelledby="h-rec-h">
-    <h2 id="h-rec-h">오늘의 직원 추천 <span>과거에 평소보다 나았던 규칙만</span></h2>
+    <h2 id="h-rec-h">오늘의 직원 추천 <span>과거에 평소보다 나았던 규칙으로 고른 종목</span></h2>
     <div id="h-recs"></div>
   </section>
   <section class="s-card" id="h-watch" aria-labelledby="h-watch-h">
-    <h2 id="h-watch-h">내 보유 한눈에 <span>애널리스트 결론 · 방어선</span></h2>
+    <h2 id="h-watch-h">내 보유 한눈에 <span>달러 기준 손익순 · 오른쪽은 애널리스트 결론 · 누르면 회의</span></h2>
     <div class="s-table" id="h-holds"></div>
   </section>
   <details class="s-card h-tip">
@@ -563,11 +633,11 @@
   </header>
   <section class="s-card s-hero" id="s-new" aria-label="새 신호"></section>
   <section class="s-card" aria-labelledby="s-rec-h">
-    <h2 id="s-rec-h">직원 추천 <span>단타 4명(5거래일) · 장투 3명(3개월) · 매일 갱신</span></h2>
+    <h2 id="s-rec-h">직원 추천 <span>단타 4명은 5거래일, 장투 3명은 60거래일 보유 기준</span></h2>
     <div id="s-recs"></div>
   </section>
   <section class="s-card" aria-labelledby="s-ask-h">
-    <h2 id="s-ask-h">물어본 종목 <span>애널리스트 5명 투표 · 누르면 회의 보기</span></h2>
+    <h2 id="s-ask-h">물어본 종목 <span>막대 5칸 = 5명 투표 (빨강 매수 · 회색 보류 · 파랑 매도) · 누르면 회의</span></h2>
     <div class="s-table" id="s-asks"></div>
   </section>
   <section class="s-card" aria-labelledby="s-hold-h">
@@ -1155,13 +1225,18 @@ const sp = (v, d = 1) => `<span class="${v > 0 ? "up" : v < 0 ? "down" : "flat"}
 function recsHTML() {
   const R = RECS;
   if (!R.length) return `<p class="s-empty">추천을 계산하는 중이에요.</p>`;
-  return R.map(r => {
-    const t = r.stats, d = r.edge;
-    const picks = r.picks.length ? r.picks.map(p => `<span class="chip buy" title="${esc(p.market)} · RSI14 ${p.rsi14.toFixed(0)} · 200일선 ${(p.gap200 * 100).toFixed(0)}%">${esc(p.name)}</span>`).join("") : `<span class="chip">오늘은 없음</span>`;
-    return `<div class="rec-row"><div class="rec-who">${esc(r.name)}<small class="chip ${r.style === "단타" ? "tag-short" : "tag-long"}">${r.style} ${r.hold}일</small></div>
+  const has = R.filter(r => r.picks.length), none = R.filter(r => !r.picks.length);
+  const rows = has.map(r => {
+    const t = r.stats;
+    const picks = r.picks.map(p => `<span class="chip buy" title="${esc(p.market)} · RSI14 ${p.rsi14.toFixed(0)} · 200일선 ${(p.gap200 * 100).toFixed(0)}%">${esc(p.name)}</span>`).join("");
+    return `<div class="rec-row"><div class="rec-who">${esc(r.name)}<br><small class="chip ${r.style === "단타" ? "tag-short" : "tag-long"}">${r.style} ${r.hold}일</small></div>
       <div class="rec-body"><div class="rec-picks">${picks}</div>
-      <div class="rec-stat">${esc(r.rule)} · 과거 ${t.n}번 평균 ${sp(t.avg)} (평소 ${sp(t.base)}) · 오른 비율 ${(t.win * 100).toFixed(0)}%</div></div></div>`;
+      <div class="rec-stat">${r.hold}거래일 뒤 평균 <b>${sp(t.avg)}</b> · 평소 ${sp(t.base)} · 오른 비율 ${(t.win * 100).toFixed(0)}%</div>
+      <div class="rec-rule">${esc(r.rule)}</div></div></div>`;
   }).join("");
+  const noneLine = none.length ? `<p class="rec-none">오늘 추천 없음 <b>${none.map(r => esc(r.name)).join(" · ")}</b></p>` : "";
+  const rules = `<details class="rec-rules"><summary>직원 7명의 규칙 모두 보기</summary>${R.map(r => `<p><b>${esc(r.name)} (${r.style} ${r.hold}일)</b>${esc(r.rule)} · 과거 ${r.stats.n}번 평균 ${sp(r.stats.avg)}</p>`).join("")}</details>`;
+  return (rows || `<p class="s-empty">오늘은 조건에 맞는 추천이 없어요.</p>`) + noneLine + rules;
 }
 
 function renderSimple() {
@@ -1183,7 +1258,9 @@ function renderSimple() {
   $("s-hold").innerHTML = (book.hold || []).map(h => `<div class="s-row"><span class="nm">${esc(h.name)}<small>${h.market}</small>${h.warn.length ? `<span class="s-warns">${h.warn.map(w => `<span class="s-warn">⚠ ${esc(w)}</span>`).join("")}</span>` : ""}</span><span class="v">${sp(h.chg)}</span><span class="r">${h.rank}위</span></div>`).join("") || `<p class="s-empty">보유 종목 없음</p>`;
   $("s-next").innerHTML = (M.picks || []).map(r => `<div class="s-row"><span class="nm">${esc(r.name)}<small>${r.market}</small></span><span class="v" title="12개월 상승률">${sp(r.mom, 0)}</span><span class="r">${r.rank}위</span></div>`).join("") || `<p class="s-empty">조건에 맞는 종목 없음</p>`;
   $("s-asks").innerHTML = (M.asks || []).map((a, i) => { const L = a.latest && !a.latest.error ? a.latest : a.first;
-    return `<a class="s-row" href="#meeting" data-ask="${i}"><span class="nm">${esc(a.name)}${L.position ? `<small>${L.position.qty}주 ${sp(L.position.pnl_pct)}</small>` : ""}<small>첫 결과 ${a.first.final}${L !== a.first ? (L.final === a.first.final ? " · 그대로" : " · 바뀜") : ""}</small></span><span class="v"><span class="fin v-${L.final}">${L.final}</span></span><span class="r">${L.tally["매수"]}·${L.tally["보류"]}·${L.tally["매도"]}</span></a>`; }).join("")
+    const qty = L.position ? `${+L.position.qty.toFixed(2)}주 ${sp(L.position.pnl_pct)} · ` : "";
+    const cells = ["매수", "보류", "매도"].map((k, j) => `<i class="${"bhs"[j]}"></i>`.repeat(L.tally[k] || 0)).join("");
+    return `<a class="s-row" href="#meeting" data-ask="${i}"><span class="nm">${esc(a.name)}<small>${qty}첫 결과 ${a.first.final}${L !== a.first ? (L.final === a.first.final ? " → 그대로" : " → 바뀜") : ""}</small></span><span class="r"><span class="vt" title="매수 ${L.tally["매수"]} · 보류 ${L.tally["보류"]} · 매도 ${L.tally["매도"]}">${cells}</span></span><span class="v"><span class="fin v-${L.final}">${L.final}</span></span></a>`; }).join("")
     || `<p class="s-empty">아직 없어요.<small>채팅에서 종목을 물어보면 5명이 분석해서 여기에 올려요.</small></p>`;
   document.querySelectorAll("#s-asks [data-ask]").forEach(el => el.addEventListener("click", () => { mSel = +el.dataset.ask; mWhich = "latest"; }));
   $("s-recs").innerHTML = recsHTML();
@@ -1347,9 +1424,11 @@ function renderHome() {
   $("h-meet").textContent = `${asks.length}종목`;
   const buys = asks.filter(a => a.latest && a.latest.final === "매수").map(a => a.name);
   $("h-meet-sub").textContent = buys.length ? `매수 결론: ${buys.join(", ")}` : "종목 물어보기 · 5명 투표";
-  $("h-holds").innerHTML = asks.filter(a => a.latest && a.latest.position).map((a, i) => {
-    const L = a.latest, P = L.position;
-    return `<a class="s-row" href="#meeting" data-ask="${asks.indexOf(a)}"><span class="nm">${esc(a.name)}${P.breached ? `<span class="s-warns"><span class="s-warn">⚠ 방어선 아래</span></span>` : ""}</span><span class="v">${sp(P.pnl_pct)}</span><span class="r"><span class="fin v-${L.final}">${L.final}</span></span></a>`;
+  const held = asks.filter(a => a.latest && a.latest.position).sort((x, y) => y.latest.position.pnl_pct - x.latest.position.pnl_pct);
+  const maxAbs = Math.max(0.05, ...held.map(a => Math.abs(a.latest.position.pnl_pct)));
+  $("h-holds").innerHTML = held.map(a => {
+    const L = a.latest, P = L.position, w = Math.abs(P.pnl_pct) / maxAbs * 50;
+    return `<a class="hd-row" href="#meeting" data-ask="${asks.indexOf(a)}"><span class="nm">${esc(a.name)}${P.breached ? `<span class="s-warns"><span class="s-warn">⚠ 방어선 아래</span></span>` : ""}</span><span class="hd-bar" aria-hidden="true"><i class="${P.pnl_pct >= 0 ? "up" : "down"}" style="width:${w.toFixed(1)}%"></i></span><span class="v ${P.pnl_pct >= 0 ? "up" : "down"}">${sp(P.pnl_pct)}</span><span class="r"><span class="fin v-${L.final}">${L.final}</span></span></a>`;
   }).join("") || `<p class="s-empty">등록된 보유 종목이 없어요.</p>`;
   document.querySelectorAll("#h-holds [data-ask]").forEach(el => el.addEventListener("click", () => { mSel = +el.dataset.ask; mWhich = "latest"; }));
   $("h-recs").innerHTML = recsHTML();
@@ -1362,7 +1441,9 @@ function renderAssets() {
   const T = ACCOUNTS.reduce((s, a) => s + (a.total || 0), 0), PN = ACCOUNTS.reduce((s, a) => s + (a.pnl || 0), 0);
   const asof = ACCOUNTS.map(a => a.asof).filter(Boolean).sort().pop();
   $("a-meta").textContent = asof ? `${asof} 계좌 화면 기준 · 계좌 화면을 보내 주시면 갱신해요` : "";
-  tot.innerHTML = `<div><small>전체 평가액</small><b>${wonFull(T)}</b></div><div><small>전체 손익</small><b class="${PN >= 0 ? "up" : "down"}">${signW(PN)}</b></div><div><small>계좌 수</small><b>${ACCOUNTS.length}개</b></div>`;
+  const AC = ["#F06C86", "#8F7CEB", "#3FB37F", "#F0A23B", "#6C9CF0"];
+  const share = `<div class="a-share"><div class="bar" aria-hidden="true">${ACCOUNTS.map((a, i) => `<i style="width:${((a.total || 0) / T * 100).toFixed(2)}%;background:${AC[i % 5]}"></i>`).join("")}</div><ul>${ACCOUNTS.map((a, i) => `<li><i style="background:${AC[i % 5]}"></i>${esc(a.name)} <b>${((a.total || 0) / T * 100).toFixed(0)}%</b></li>`).join("")}</ul></div>`;
+  tot.innerHTML = `<div><small>전체 평가액</small><b>${wonFull(T)}</b></div><div><small>전체 손익</small><b class="${PN >= 0 ? "up" : "down"}">${signW(PN)}</b></div>${share}`;
   box.innerHTML = ACCOUNTS.map(a => `<section class="s-card a-acct"><h2>${esc(a.name)}<em>${wonFull(a.total || 0)} <span class="${(a.pnl || 0) >= 0 ? "up" : "down"}">${signW(a.pnl || 0)}</span></em></h2>
       <div class="s-table">${(a.items || []).map(it => `<div class="s-row"><span class="nm">${esc(it.name)}${it.qty ? `<small>${esc(String(it.qty))}주</small>` : ""}</span><span class="v">${wonFull(it.value || 0)}</span><span class="r">${it.pct != null ? sp(it.pct) : ""}</span></div>`).join("")}</div>
       ${a.note ? `<p class="s-foot">${esc(a.note)}</p>` : ""}</section>`).join("");
@@ -1387,6 +1468,20 @@ const dayLabel = ms => {
   const p = kstParts(ms), wd = "일월화수목금토"[new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay()];
   return `${+p.month}월 ${+p.day}일 (${wd})`;
 };
+const MK_RE = /(코스피|코스닥|나스닥|S&P|다우|반도체|원\/달러|VIX|필라델피아)/;
+function alParts(t) {
+  const parts = String(t).split(/\s+·\s+/).filter(Boolean);
+  const mk = parts.filter(x => /[▲▼]/.test(x) && MK_RE.test(x));
+  const main = parts.filter(x => !mk.includes(x) && !/^새 신호 \d+(개|건)?$/.test(x) && x !== "새 신호 없음");
+  return { main: main.join(" · "), mk: mk.join(" · ") };
+}
+const colorArrows = h => h.replace(/▲\s?[\d.,]+%?/g, m => `<span class="up">${m}</span>`).replace(/▼\s?[\d.,]+%?/g, m => `<span class="down">${m}</span>`);
+function alBody(text) {
+  return String(text).split("\n").map(l => {
+    const e = colorArrows(esc(l));
+    return l && !/^\s*[-•]/.test(l) && l.length <= 24 && !/[.:]$/.test(l) ? `<b>${e}</b>` : e;
+  }).join("\n").replace(/<\/b>\n/g, "</b>");
+}
 function renderAlertsTile() {
   if (!ALERTS) return;
   const seen = alSeen(), unread = ALERTS.filter(a => a.at > seen).length;
@@ -1394,8 +1489,8 @@ function renderAlertsTile() {
   const sig = today.reduce((s, a) => s + (a.n || 0), 0);
   const badge = $("h-al-badge"); badge.hidden = !unread; badge.textContent = `새 ${unread}`;
   const last = ALERTS[0];
-  $("h-al").textContent = last ? last.title : "아직 받은 알림이 없어요";
-  $("h-al-sub").textContent = last ? `${fmtKst(Date.parse(last.at))} ${last.slot || ""} · 오늘 알림 ${today.length}건${sig ? ` · 새 신호 ${sig}건` : ""}` : "다음 점검부터 여기에 쌓여요";
+  $("h-al").textContent = last ? `오늘 ${today.length}건 · 새 신호 ${sig}건` : "아직 받은 알림이 없어요";
+  $("h-al-sub").textContent = last ? `최근 ${fmtKst(Date.parse(last.at), false)} ${last.slot || ""} · ${alParts(last.title || "").main || "새 신호 없음"}` : "다음 점검부터 여기에 쌓여요";
 }
 function renderAlerts() {
   const box = $("al-list");
@@ -1409,7 +1504,8 @@ function renderAlerts() {
     const ms = Date.parse(a.at), d = dayLabel(ms);
     if (d !== day) { if (day) html += `</div>`; html += `<h2 class="al-day">${esc(d)}</h2><div>`; day = d; }
     const isNew = a.at > seen;
-    html += `<details class="al-item"${i === 0 ? " open" : ""}><summary><span class="al-time">${fmtKst(ms, false)}<small>${esc(a.slot || "")}</small></span><span class="al-title${isNew ? " new" : ""}">${(a.n || 0) > 0 ? esc(a.title || "") : `<span class="al-none">${esc(a.title || "새 신호 없음")}</span>`}</span></summary><div class="al-body">${esc(a.body || "")}</div></details>`;
+    const P = alParts(a.title || ""), n = a.n || 0;
+    html += `<details class="al-item"${i === 0 ? " open" : ""}><summary><span class="al-time">${fmtKst(ms, false)}<small>${esc(a.slot || "")}</small></span><span class="al-title${isNew ? " new" : ""}"><span class="al-n${n ? "" : " zero"}">${n ? `신호 ${n}` : "신호 없음"}</span>${n ? esc(P.main) : `<span class="al-none">${esc(P.main)}</span>`}${P.mk ? `<span class="al-mk">${colorArrows(esc(P.mk))}</span>` : ""}</span></summary><div class="al-body">${alBody(a.body || "")}</div></details>`;
   });
   box.innerHTML = html + `</div>`;
   alMark(ALERTS[0].at);
