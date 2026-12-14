@@ -636,6 +636,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .ls-bar{grid-column:2/4;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.ls-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .ls-where{display:flex;flex-direction:column;gap:2px}.ls-w{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--line)}
 .ls-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ls-w small{color:var(--muted);font-size:.75rem}.ls-w b{font-weight:800;white-space:nowrap}
+.qa-dtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;margin-right:6px;border-radius:6px;background:var(--soft);color:var(--accent);vertical-align:1px}
 </style>
 
 </head>
@@ -922,7 +923,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     </div>
     <div id="add-quick" class="stack" style="gap:12px">
       <p class="note" style="margin:0">내용과 금액만 적으면 알아서 나눠요. 카드 결제 문자를 그대로 붙여넣어도 돼요.</p>
-      <textarea class="field qa-text" id="qa-text" rows="3" placeholder="예: 점심 12,000 커피 4,500&#10;월급 245만&#10;청년미래적금 50만"></textarea>
+      <textarea class="field qa-text" id="qa-text" rows="3" placeholder="예: 점심 12,000 커피 4,500&#10;12월 13일 배민 100원&#10;어제 택시 12000"></textarea>
       <label class="set-field"><span>날짜</span><input class="field" type="date" id="qa-date"></label>
       <div class="qa-prev" id="qa-preview"></div>
       <div class="actions"><button class="btn" id="qa-save" type="button" disabled>저장</button></div>
@@ -2533,18 +2534,34 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   function parseQuick(text, date) {
     const t = (text || '').trim(); if (!t) return [];
     if (/승인|\[Web발신\]|일시불|결제|사용|출금|입금|님.*원/.test(t) && (/\d\s*원/.test(t) || /잔액|님\s|체크카드|\*\*/.test(t)) && !/^\S+\s*\d[\d,]*\s*(원|만)?(\s+\S+\s*\d[\d,]*\s*(원|만)?)*$/.test(t)) { const r = parseSms(t, date); return r ? [r] : []; }
-    const out = [], re = /([^\d\n,]+?)\s*(\d[\d,]*(?:\.\d+)?)\s*(만\s*원|만|천\s*원|천|원)?(?=[\s,\n]|$)/g; let m;
-    while ((m = re.exec(t))) {
+    const out = [];
+    t.split('\n').forEach(line0 => { const qd = quickDate(line0, date), ln = qd.rest;
+    const re = /([^\d\n,]+?)\s*(\d[\d,]*(?:\.\d+)?)\s*(만\s*원|만|천\s*원|천|원)?(?=[\s,\n]|$)/g; let m; const date2 = qd.date;
+    while ((m = re.exec(ln))) {
       const label = m[1].replace(/[·:=\-]+$/, '').trim(), unit = (m[3] || '').replace(/\s/g, '');
       let amount = parseFloat(m[2].replace(/,/g, '')); amount = Math.round(amount * (unit.startsWith('만') ? 10000 : unit.startsWith('천') ? 1000 : 1));
       if (!label || !amount) continue;
-      if (/월급|급여|상여|보너스/.test(label)) out.push({ type: 'income', cat: '월급', amount, date, memo: label === '월급' ? '' : label });
-      else if (/용돈/.test(label)) out.push({ type: 'income', cat: '용돈', amount, date, memo: '' });
-      else if (/부수입|알바|입금|환급|이자/.test(label)) out.push({ type: 'income', cat: '부수입', amount, date, memo: label });
-      else if (/저축|적금|청약|ISA|isa|연금|IRP|irp|파킹|비상금|CMA/.test(label)) out.push({ type: 'save', account: accGuess(label), amount, date, memo: label });
-      else { const g = catGuess(label); out.push({ type: 'spend', group: g.group, cat: g.cat, amount, date, memo: label }); }
+      if (/월급|급여|상여|보너스/.test(label)) out.push({ type: 'income', cat: '월급', amount, date: date2, memo: label === '월급' ? '' : label });
+      else if (/용돈/.test(label)) out.push({ type: 'income', cat: '용돈', amount, date: date2, memo: '' });
+      else if (/부수입|알바|입금|환급|이자/.test(label)) out.push({ type: 'income', cat: '부수입', amount, date: date2, memo: label });
+      else if (/저축|적금|청약|ISA|isa|연금|IRP|irp|파킹|비상금|CMA/.test(label)) out.push({ type: 'save', account: accGuess(label), amount, date: date2, memo: label });
+      else { const g = catGuess(label); out.push({ type: 'spend', group: g.group, cat: g.cat, amount, date: date2, memo: label }); }
     }
+    });
     return out;
+  }
+  // 빠른 입력 날짜: "12월 13일 배민 100원", "12/13 점심 8000", "13일 커피 4500", "어제 택시 12000"
+  function quickDate(line, def) {
+    const pad = n => String(n).padStart(2, '0'), td = todayStr(), [ty, tm, tdd] = td.split('-').map(Number);
+    const mk = (y, mo, d) => { if (mo < 1 || mo > 12 || d < 1) return null; if (d > new Date(y, mo, 0).getDate()) return null; return y + '-' + pad(mo) + '-' + pad(d); };
+    const fix = (mo, d, y) => { if (y) return mk(y, mo, d); let r = mk(ty, mo, d); if (r && (new Date(r) - new Date(td)) / 864e5 > 60) r = mk(ty - 1, mo, d); return r; };
+    let m, date = null, rest = line;
+    if ((m = line.match(/(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일?(?!\d)/))) date = fix(+m[2], +m[3], m[1] ? +m[1] : 0);
+    else if ((m = line.match(/(?:^|\s)(?:(\d{4})[.\/-])?(\d{1,2})\/(\d{1,2})(?![\d\/])/))) date = fix(+m[2], +m[3], m[1] ? +m[1] : 0);
+    else if ((m = line.match(/^\s*(\d{1,2})\s*일(?=\s|$)/))) { const [dy, dm] = (def || td).split('-').map(Number); date = mk(dy, dm, +m[1]); }
+    else if ((m = line.match(/(?:^|\s)(오늘|어제|그저께|그제|엊그제)(?=\s|$)/))) { const back = { 오늘: 0, 어제: 1, 그제: 2, 그저께: 2, 엊그제: 2 }[m[1]], d = new Date(ty, tm - 1, tdd - back); date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    if (date) rest = line.replace(m[0], ' ').replace(/^[\s,]+/, ''); else m = null;
+    return { date: date || def, rest: date ? rest : line };
   }
   var qaItems = [];
   function renderQuick() {
@@ -2555,6 +2572,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       const kinds = [['spend', '지출'], ['income', '수입'], ['save', '저축']];
       row.innerHTML = `<div class="qa-top"><span class="qa-memo"></span><b>${it.type === 'income' ? '+' : it.type === 'save' ? '→ ' : '−'}${fmt(it.amount)}원</b></div><div class="sim-picks qa-kinds"></div><div class="sim-picks qa-cats"></div>`;
       row.querySelector('.qa-memo').textContent = it.memo || it.cat || '';
+      if (it.date !== ($('qa-date').value || todayStr())) { const tg = document.createElement('span'); tg.className = 'qa-dtag'; const [, mo, d] = it.date.split('-').map(Number); tg.textContent = mo + '/' + d; row.querySelector('.qa-memo').prepend(tg); }
       kinds.forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = l; b.setAttribute('aria-pressed', String(it.type === k)); b.addEventListener('click', () => { it.type = k; if (k === 'save') it.account = it.account || accGuess(it.memo || ''); if (k === 'spend' && !it.group) Object.assign(it, catGuess(it.memo || '')); if (k === 'income' && !L_INCOME().includes(it.cat)) it.cat = '부수입'; drawCats(); row.className = 'qa-item ' + k; }); row.querySelector('.qa-kinds').appendChild(b); });
       const drawCats = () => { const c = row.querySelector('.qa-cats'); c.innerHTML = ''; row.querySelectorAll('.qa-kinds .chip').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === kinds.find(k => k[0] === it.type)[1])));
         const opts = it.type === 'income' ? L_INCOME().map(x => [x, x]) : it.type === 'save' ? (state.sim.accounts || []).map(a => [a.id, lgAccName(a.id)]) : Object.entries(L_SPEND()).flatMap(([g, o]) => o.cats.map(x => [g + '|' + x, x]));
