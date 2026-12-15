@@ -481,14 +481,14 @@
           <div class="alloc" id="alloc" aria-hidden="true"></div>
           <p class="alloc-legend" id="alloc-legend"></p>
           <div class="trend" id="sig-trend" style="margin-top:8px"></div>
-          <p class="acct-note">개별 종목은 일반 계좌에서 매달 20만원 (오른쪽 후보 5개 × 4만원)</p>
+          <p class="acct-note">일반 계좌는 매달 SCHD 20만원 적립 (미국 상장 · 팔지 않음)</p>
           <div class="sigrow" id="sig-oversold" style="margin-top:8px"></div>
         </div>
         <div class="sig">
-          <h3>개별 종목 신호<span id="sig-date"></span></h3>
+          <h3>SCHD 적립<span id="sig-date"></span></h3>
           <div class="sigrow" id="sig-today"></div>
           <div class="sigrow" id="sig-hold"></div>
-          <div class="sigrow"><span class="lab">다음 첫 거래일 후보 (각 4만)</span><span class="buys" id="sig-buys"></span></div>
+          <div class="sigrow" id="sig-buys"></div>
           <p id="sig-rule"></p>
         </div>
       </section>
@@ -529,7 +529,7 @@
   <section class="h-market" id="h-market" aria-label="시장 요약"></section>
   <nav class="h-grid" aria-label="화면 바로가기">
     <a class="h-tile t-alerts" href="#alerts"><span class="h-k">알림함 <span class="h-badge" id="h-al-badge" hidden></span></span><b id="h-al">알림을 불러오는 중이에요</b><small id="h-al-sub">하루 알림을 시간순으로 모아 봐요</small></a>
-    <a class="h-tile t-signal" href="#simple"><span class="h-k">오늘의 신호</span><b id="h-sig">-</b><small id="h-sig-sub">개별 종목 매수·매도 · 과매도 추천</small></a>
+    <a class="h-tile t-signal" href="#simple"><span class="h-k">오늘의 신호</span><b id="h-sig">-</b><small id="h-sig-sub">SCHD 적립일 · 과매도 추천 · 방어선</small></a>
     <a class="h-tile t-meet" href="#meeting"><span class="h-k">애널리스트 회의</span><b id="h-meet">-</b><small id="h-meet-sub">종목 물어보기 · 5명 투표</small></a>
     <a class="h-tile t-assets" href="#assets"><span class="h-k">내 자산</span><b id="h-assets">-</b><small id="h-assets-sub">ISA · 연금저축 · IRP · 일반 계좌</small></a>
     <a class="h-tile t-office" href="#office"><span class="h-k">AI 오피스</span><b>직원 7명</b><small>단타 팀 4 · 장투 팀 3</small></a>
@@ -640,13 +640,9 @@
     <h2 id="s-ask-h">물어본 종목 <span>막대 5칸 = 5명 투표 (빨강 매수 · 회색 보류 · 파랑 매도) · 누르면 회의</span></h2>
     <div class="s-table" id="s-asks"></div>
   </section>
-  <section class="s-card" aria-labelledby="s-hold-h">
-    <h2 id="s-hold-h">개별 종목 보유 <span id="s-hold-sub"></span></h2>
-    <div class="s-table" id="s-hold"></div>
-  </section>
-  <section class="s-card" aria-labelledby="s-next-h">
-    <h2 id="s-next-h">다음 첫 거래일에 살 종목 <span>각 4만원 · 일반 계좌</span></h2>
-    <div class="s-table" id="s-next"></div>
+  <section class="s-card" aria-labelledby="s-dca-h">
+    <h2 id="s-dca-h">SCHD 적립 <span>일반 계좌 · 매달 20만원 · 팔지 않음</span></h2>
+    <div class="s-table" id="s-dca"></div>
   </section>
   <section class="s-card" aria-labelledby="s-os-h">
     <h2 id="s-os-h">과매도 <span>RSI 25 미만 + 12개월 상승 상위 30%면 추천</span></h2>
@@ -659,7 +655,7 @@
   <section class="s-card s-plan" aria-labelledby="s-plan-h">
     <h2 id="s-plan-h">매달 계획</h2>
     <p><b>ISA 30만원</b> 나스닥100 10만 · S&amp;P500 10만 · 코스피200 7만 · 코스닥150 3만 (팔지 않고 적립)</p>
-    <p><b>일반 계좌 20만원</b> 개별 종목 5개 × 4만원 · 매달 첫 거래일에 다시 고르고, 월중엔 순위 30위 밖이면 매도</p>
+    <p><b>일반 계좌 20만원</b> 미국 SCHD 적립 · 매달 첫 거래일 미장 개장 후 · 배당 재투자, 팔지 않음</p>
   </section>
   <p class="s-foot">규칙에 따른 신호일 뿐 투자 권유가 아니며 수익을 보장하지 않습니다. 자료: Yahoo Finance (장중 약 15~20분 지연).</p>
 </div>
@@ -669,7 +665,6 @@
 </script>
 <script>
 const MARKET = (() => { try { return JSON.parse(document.getElementById("market-data").textContent.replace(/<!--\/?MARKET-DATA-->/g, "")); } catch { return {}; } })();
-const BUY_NAMES = (MARKET.picks || []).map(r => r.name).join(", ") || "후보 계산 중";
 const RECS = (MARKET.recs && MARKET.recs.staff) || [];
 const REC = n => { const r = RECS.find(x => x.name === n); if (!r) return "오늘 추천 계산 중"; return r.picks.length ? `오늘 추천: ${r.picks.map(p => p.name).join(", ")}` : "오늘은 조건에 맞는 종목 없음"; };
 const RULE = n => (RECS.find(x => x.name === n) || {}).rule || "";
@@ -1023,38 +1018,30 @@ function renderMarket() {
   document.getElementById("alloc").innerHTML = plan.map((p, i) => `<div style="flex:${p.man};background:${ALLOC_COLORS[i]}" title="${p.name} ${p.man}만원">${p.man >= 5 ? (SHORT[p.name] || p.name) + " " : ""}${p.man}만</div>`).join("");
   document.getElementById("alloc-legend").textContent = plan.map(p => p.name).join(" · ");
   document.getElementById("sig-date").textContent = MARKET.data_until ? `${MARKET.data_until} 종가 기준` : "";
-  const each = MARKET.pick_budget && MARKET.pick_n ? MARKET.pick_budget / MARKET.pick_n : 0;
   const os = MARKET.oversold || {};
   const osl = os.list || [];
   document.getElementById("sig-oversold").innerHTML = `<span class="lab">과매도 추천</span>` + (osl.length
     ? osl.map(o => `<span class="chip ${o.grade === "추천" ? "buy" : ""}" title="${o.market} · RSI ${o.rsi.toFixed(0)} · 12개월 ${(o.mom * 100).toFixed(0)}% · 5일 ${(o.r5 * 100).toFixed(1)}%">${o.grade} ${o.name} RSI ${o.rsi.toFixed(0)}</span>`).join("")
     : `<span class="chip">없음</span>` + ((os.near || []).length ? `<span class="lab">· RSI 낮은 순: ${os.near.map(n => `${n.name} ${n.rsi.toFixed(0)}`).join(", ")}</span>` : ""));
-  const book = MARKET.book;
-  if (book) {
-    const today = book.today || [];
-    document.getElementById("sig-today").innerHTML = `<span class="lab">오늘 신호</span>` + (today.length
-      ? today.map(e => `<span class="chip ${e.kind}" title="${e.why}">${e.kind === "buy" ? "매수" : "매도"} ${e.name}</span>`).join("")
-      : `<span class="chip">없음</span>`) + (book.events.length > today.length ? `<span class="lab">이번 달 ${book.events.length}건</span>` : "");
-    const m = book.month_start.slice(5).replace("-", "/");
-    document.getElementById("sig-hold").innerHTML = `<span class="lab">규칙상 보유 (${m} 매수 기준)</span>` + book.hold.map(h => {
-      const c = h.chg >= 0 ? "up" : "down";
-      return `<span class="chip${h.warn.length ? " warn" : ""}" title="${h.market} · 순위 ${h.rank}위${h.warn.length ? " · 주의: " + h.warn.join(", ") : ""}">${h.warn.length ? "⚠ " : ""}${h.name} <span class="${c}">${h.chg >= 0 ? "+" : "−"}${Math.abs(h.chg * 100).toFixed(1)}%</span></span>`;
-    }).join("");
+  const dc = MARKET.dca;
+  if (dc) {
+    document.getElementById("sig-today").innerHTML = `<span class="lab">다음 적립일</span><span class="chip${dc.today ? " buy" : ""}">${dc.today ? "오늘 밤 " : ""}${mdLabel(dc.next)}</span><span class="lab">미국 첫 거래일 · 개장 후</span>`;
+    document.getElementById("sig-hold").innerHTML = dc.price ? `<span class="lab">20만원이면</span><span class="chip">약 ${dc.shares ? dc.shares.toFixed(2) : "-"}주</span><span class="lab">$${dc.price.toFixed(2)}${dc.fx ? ` × ${Math.round(dc.fx).toLocaleString()}원` : ""}</span>` : `<span class="lab">가격을 못 불러왔어요</span>`;
   }
-  document.getElementById("sig-buys").innerHTML = (MARKET.picks || [])
-    .map(r => `<b title="순위 ${r.rank}위 · 12개월 상승률 ${(r.mom * 100).toFixed(0)}% · 200일선 대비 +${(r.gap * 100).toFixed(0)}%">${r.name}</b>`).join("") || `<span class="flat">후보 없음</span>`;
+  const mine = schdHold();
+  document.getElementById("sig-buys").innerHTML = mine ? `<span class="lab">내 SCHD</span><span class="chip">${+mine.qty.toFixed(2)}주 · 평단 $${mine.avg.toFixed(2)} <span class="${mine.pnl_pct >= 0 ? "up" : "down"}">${mine.pnl_pct >= 0 ? "+" : "−"}${Math.abs(mine.pnl_pct * 100).toFixed(1)}%</span></span>` : "";
   document.getElementById("sig-trend").innerHTML = Object.values(MARKET.indexes || {}).map(t => {
     const cls = t.gap >= 0 ? "up" : "down";
     return `<span>${t.name} <span class="${cls}">200일선 ${t.gap >= 0 ? "위" : "아래"} ${t.gap >= 0 ? "+" : "−"}${Math.abs(t.gap * 100).toFixed(1)}%</span></span>`;
   }).join("");
-  document.getElementById("sig-rule").textContent = MARKET.rules ? `월중: 30위 밖이면 매도 → 빈자리 매수 · ⚠ 는 주의만 (팔지 않음)` : "";
+  document.getElementById("sig-rule").textContent = "매달 같은 금액 · 배당은 재투자 · 팔지 않고 계속 적립";
 }
 
 /* ================= 운용 시뮬레이션 (sim/simulate.py와 같은 가정·규칙) ================= */
 const SLOTS = ["07:23", "12:07", "23:43"];   // 한국 시간 매일 3번 (예약 작업이 시장 정보를 갱신하는 시각과 같음)
-const STORE = "aiOfficeSimRuns.v4";
-const PLAN = [0.20, 0.40, 0.40, 0];        // 매달 50만원: ISA 국내지수 10만, ISA 미국지수 20만, 개별 종목 20만
-const MU = [0.07, 0.07, 0.08, 0], VOL = [0.22, 0.17, 0.28, 0];   // 가정: 개별 종목 5개 바구니는 연 8%, 변동성 28%
+const STORE = "aiOfficeSimRuns.v5";
+const PLAN = [0.20, 0.40, 0.40, 0];        // 매달 50만원: ISA 국내지수 10만, ISA 미국지수 20만, 일반 계좌 SCHD 20만
+const MU = [0.07, 0.07, 0.07, 0], VOL = [0.22, 0.17, 0.15, 0];   // 가정: SCHD는 배당 포함 연 7%, 원화 기준 변동성 15%
 const CORR = [[1, .6, .5, 0], [.6, 1, .75, 0], [.5, .75, 1, 0], [0, 0, 0, 1]];
 const PATHS = 4000, MONTHS = 36, DOF = 5, MONTHLY = 50;   // 매달 50만원, 3년
 const PAID3 = MONTHLY * MONTHS;                              // 넣는 돈 1,800만원
@@ -1239,24 +1226,28 @@ function recsHTML() {
   return (rows || `<p class="s-empty">오늘은 조건에 맞는 추천이 없어요.</p>`) + noneLine + rules;
 }
 
+function mdLabel(d) { if (!d) return "-"; const [y, m, dd] = d.split("-").map(Number); return `${m}/${dd}(${"일월화수목금토"[new Date(y, m - 1, dd).getDay()]})`; }
+function schdHold() { const a = (MARKET.asks || []).find(x => x.sym === "SCHD"); return a && a.latest && a.latest.position ? a.latest.position : null; }
+
 function renderSimple() {
-  const M = MARKET, book = M.book || {}, os = M.oversold || {}, osl = os.list || [];
+  const M = MARKET, dc = M.dca || {}, os = M.oversold || {}, osl = os.list || [];
   const nx = nextCheck(Date.now());
   $("s-meta").textContent = (M.generated ? `갱신 ${fmtKst(Date.parse(M.generated))}` : "아직 갱신 전") + (nx ? ` · 다음 점검 ${fmtKst(nx)}` : "") + " (한국 시간)";
-  const today = book.today || [], rec = osl.filter(o => o.grade === "추천");
+  const rec = osl.filter(o => o.grade === "추천");
   const items = [
-    ...today.map(e => `<div class="s-sig"><span class="s-tag ${e.kind}">${e.kind === "buy" ? "매수" : "매도"}</span><div><b>${esc(e.name)}</b> <small>${esc(e.why)}</small></div></div>`),
+    ...(dc.today ? [`<div class="s-sig"><span class="s-tag buy">적립일</span><div><b>오늘 밤 SCHD 20만원</b> <small>일반 계좌 · 미장 개장 후${dc.shares ? ` · 약 ${dc.shares.toFixed(2)}주` : ""}</small></div></div>`] : []),
     ...rec.map(o => `<div class="s-sig"><span class="s-tag os">과매도 추천</span><div><b>${esc(o.name)}</b> <small>${o.market} · RSI ${o.rsi.toFixed(0)} · 12개월 ${sp(o.mom, 0)}</small></div></div>`),
   ];
   const hero = $("s-new");
   hero.classList.toggle("has", items.length > 0);
-  const monthEvents = (book.events || []).filter(e => !today.includes(e));
-  hero.innerHTML = items.length ? `<h2>새 신호 <span>${book.asof || ""} 기준</span></h2>` + items.join("")
-    : `<p class="s-empty">오늘은 새 매수·매도 신호가 없어요.<small>${monthEvents.length ? `이번 달 신호 ${monthEvents.length}건 · ` : ""}과매도 추천도 없음 · 아침 7:23, 국장 3시간마다, 미장 개장 후 1시간까지 점검해요</small></p>`;
-  const m0 = (book.month_start || "").slice(5).replace("-", "/");
-  $("s-hold-sub").textContent = m0 ? `규칙대로 ${m0}에 샀다고 가정 · 매수 후 수익률 · 순위` : "";
-  $("s-hold").innerHTML = (book.hold || []).map(h => `<div class="s-row"><span class="nm">${esc(h.name)}<small>${h.market}</small>${h.warn.length ? `<span class="s-warns">${h.warn.map(w => `<span class="s-warn">⚠ ${esc(w)}</span>`).join("")}</span>` : ""}</span><span class="v">${sp(h.chg)}</span><span class="r">${h.rank}위</span></div>`).join("") || `<p class="s-empty">보유 종목 없음</p>`;
-  $("s-next").innerHTML = (M.picks || []).map(r => `<div class="s-row"><span class="nm">${esc(r.name)}<small>${r.market}</small></span><span class="v" title="12개월 상승률">${sp(r.mom, 0)}</span><span class="r">${r.rank}위</span></div>`).join("") || `<p class="s-empty">조건에 맞는 종목 없음</p>`;
+  hero.innerHTML = items.length ? `<h2>새 신호 <span>${M.data_until || ""} 기준</span></h2>` + items.join("")
+    : `<p class="s-empty">오늘은 새 신호가 없어요.<small>다음 SCHD 적립일 ${mdLabel(dc.next)} · 과매도 추천 없음 · 아침 7:23, 국장 3시간마다, 미장 개장 후 1시간까지 점검해요</small></p>`;
+  const mine = schdHold();
+  $("s-dca").innerHTML = [
+    `<div class="s-row"><span class="nm">다음 적립일<small>미국 첫 거래일 · 한국 시각 밤 개장 후</small></span><span class="v">${dc.today ? "오늘 밤" : mdLabel(dc.next)}</span><span class="r"></span></div>`,
+    dc.price ? `<div class="s-row"><span class="nm">20만원이면<small>현재가 $${dc.price.toFixed(2)}${dc.fx ? ` · 환율 ${Math.round(dc.fx).toLocaleString()}원` : ""} · 소수점 매수 기준</small></span><span class="v">약 ${dc.shares ? dc.shares.toFixed(2) : "-"}주</span><span class="r">${dc.whole != null ? `온주 ${dc.whole}주` : ""}</span></div>` : "",
+    mine ? `<div class="s-row"><span class="nm">내 SCHD<small>평단 $${mine.avg.toFixed(2)} · 평가 $${mine.value.toFixed(0)}</small></span><span class="v">${+mine.qty.toFixed(2)}주</span><span class="r">${sp(mine.pnl_pct)}</span></div>` : "",
+  ].join("");
   $("s-asks").innerHTML = (M.asks || []).map((a, i) => { const L = a.latest && !a.latest.error ? a.latest : a.first;
     const qty = L.position ? `${+L.position.qty.toFixed(2)}주 ${sp(L.position.pnl_pct)} · ` : "";
     const cells = ["매수", "보류", "매도"].map((k, j) => `<i class="${"bhs"[j]}"></i>`.repeat(L.tally[k] || 0)).join("");
@@ -1415,11 +1406,11 @@ function renderHome() {
     const cls = b.pct > 0.00005 ? "up" : b.pct < -0.00005 ? "down" : "flat";
     return `<div class="tick"><small>${esc(b.name)}</small><strong class="${cls}">${fmtNum(b)}</strong><em class="${cls}">${cls === "up" ? "▲" : cls === "down" ? "▼" : "–"} ${Math.abs(b.pct * 100).toFixed(2)}%</em></div>`;
   }).join("");
-  const today = (M.book && M.book.today) || [], rec = ((M.oversold || {}).list || []).filter(o => o.grade === "추천");
+  const dcToday = M.dca && M.dca.today ? 1 : 0, rec = ((M.oversold || {}).list || []).filter(o => o.grade === "추천");
   const breached = (M.asks || []).filter(a => a.latest && a.latest.position && a.latest.position.breached);
-  const n = today.length + rec.length + breached.length;
+  const n = dcToday + rec.length + breached.length;
   $("h-sig").textContent = n ? `새 신호 ${n}건` : "신호 없음";
-  $("h-sig-sub").textContent = breached.length ? `방어선 이탈 ${breached.map(a => a.name).join(", ")}` : "개별 종목 매수·매도 · 과매도 추천";
+  $("h-sig-sub").textContent = breached.length ? `방어선 이탈 ${breached.map(a => a.name).join(", ")}` : dcToday ? "오늘 밤 SCHD 20만원 적립" : `다음 SCHD 적립 ${mdLabel((M.dca || {}).next)}`;
   const asks = M.asks || [];
   $("h-meet").textContent = `${asks.length}종목`;
   const buys = asks.filter(a => a.latest && a.latest.final === "매수").map(a => a.name);

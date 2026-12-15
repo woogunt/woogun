@@ -16,10 +16,11 @@ BOARD = [  # (심볼, 이름, 단위 표시)
     ("JPYKRW=X", "원/100엔", "원"), ("^TNX", "미국 10년 금리", "%"), ("^VIX", "VIX 공포지수", ""),
     ("GC=F", "금 (온스)", "$"), ("CL=F", "WTI 유가", "$"), ("BTC-USD", "비트코인", "$"),
 ]
-# 26세 공격형, 매달 50만원 = ISA 30만원(지수 ETF) + 일반 계좌 20만원(개별 종목)
+# 26세 공격형, 매달 50만원 = ISA 30만원(지수 ETF) + 일반 계좌 20만원(미국 SCHD 적립, 2026-12부터 개별 종목 대신)
 ISA = [("133690.KS", "TIGER 미국나스닥100", 10), ("360750.KS", "TIGER 미국S&P500", 10),
        ("069500.KS", "KODEX 200", 7), ("229200.KS", "KODEX 코스닥150", 3)]
 PICK_BUDGET, PICK_N = 20, 5
+DCA_SYM, DCA_WON = "SCHD", 200000   # 일반 계좌 매달 적립
 EXIT_RANK, WARN_DROP = 30, 0.15   # 월중 매도: 순위 30위 밖 (86종목 기준) / 주의: 200일선 아래 또는 매수 후 고점 대비 -15%
 
 def oversold_scan(px):
@@ -85,6 +86,33 @@ def live_book():
                 today=[e for e in events if e["date"] == str(last.date())])
 
 
+def us_first_trading_day(y, m):
+    """미국 증시의 그달 첫 거래일 (주말, 1월 1일(일요일이면 다음 날), 9월 첫 월요일 노동절 제외)."""
+    d = dt.date(y, m, 1)
+    while True:
+        hol = (m == 1 and (d.day == 1 or (d.day == 2 and d.weekday() == 0)))
+        hol = hol or (m == 9 and d.weekday() == 0 and d.day <= 7)
+        if d.weekday() < 5 and not hol: return d
+        d += dt.timedelta(days=1)
+
+def dca(board_rows):
+    """일반 계좌 SCHD 적립: 다음 적립일, 현재가·환율, 20만원으로 살 수 있는 수량."""
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()   # 한국 날짜
+    nxt = us_first_trading_day(today.year, today.month)
+    if nxt < today:
+        y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+        nxt = us_first_trading_day(y, m)
+    out = dict(sym=DCA_SYM, won=DCA_WON, account="일반 계좌", next=str(nxt), today=nxt == today)
+    try:
+        s, meta = fetch(DCA_SYM, "5d")
+        price = meta.get("regularMarketPrice") or float(s.dropna().iloc[-1])
+        fx = next((b["price"] for b in board_rows if b["sym"] == "KRW=X" and b.get("price")), None)
+        out.update(price=float(price))
+        if fx: out.update(fx=float(fx), shares=DCA_WON / (price * fx), whole=int(DCA_WON // (price * fx)))
+    except Exception as e:
+        out.update(error=str(e))
+    return out
+
 def board():
     rows = []
     for sym, name, unit in BOARD:
@@ -128,14 +156,13 @@ if __name__ == "__main__":
     top, buy3, below, chosen = picks(px)
     idx = {sym: dict(name=name, **trend(px, sym)) for sym, name in INDEXES.items()}
     etf = {sym: dict(name=n, index=i, **trend(px, sym)) for sym, (n, i) in ETFS.items()}
+    bd = board()
     out = dict(
         generated=dt.datetime.now(dt.timezone.utc).isoformat(), data_until=str(px.index[-1].date()),
-        book=live_book(), oversold=oversold_scan(px), asks=ask_updates(), recs=__import__("recommend").run(), board=board(), indexes=idx, etfs=etf, top=top, buy=buy3, below=below, picks=chosen,
-        isa=[dict(sym=s, name=n, man=m) for s, n, m in ISA], pick_budget=PICK_BUDGET, pick_n=PICK_N,
-        rules=dict(buy=f"매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 일반 계좌에서는 매수 후보 {PICK_N}개를 같은 금액으로 맞춰 보유.",
-                   sell=f"매달 첫 거래일에 다시 고르고, 월중에는 순위 {EXIT_RANK}위 밖으로 밀리면 매도 신호, 그 빈자리에 조건을 맞는 다음 종목을 매수 신호.",
-                   warn=f"200일선 아래로 마감하거나 매수 후 고점 대비 {WARN_DROP:.0%} 넘게 빠지면 주의 알림만(백테스트상 바로 팔면 손해였음).",
-                   index="ISA 지수 ETF는 팔지 않고 계속 적립."),
+        oversold=oversold_scan(px), asks=ask_updates(), recs=__import__("recommend").run(), board=bd, dca=dca(bd), indexes=idx, etfs=etf, top=top, below=below,
+        isa=[dict(sym=s, name=n, man=m) for s, n, m in ISA],
+        rules=dict(buy="매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립, 일반 계좌에서 SCHD 20만원 적립.",
+                   index="ISA 지수 ETF와 SCHD는 팔지 않고 계속 적립."),
     )
     (HERE / "signals.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print("데이터 기준일", out["data_until"])
@@ -144,10 +171,8 @@ if __name__ == "__main__":
     for s, t in idx.items(): print(f"  {t['name']:<7} 200일선 대비 {t['gap']:+.1%}  52주 고점 대비 {t['from_high']:+.1%}  1개월 {t['r1m']:+.1%}")
     print("모멘텀 상위 10:")
     for r in top: print(f"  {r['rank']:>2}. {r['name']:<12} {r['market']:<3} 12-1개월 {r['mom']:+.0%}  200일선 {r['gap']:+.0%}  최근1개월 {r['r1m']:+.0%}")
-    b = out["book"]
-    print(f"보유 ({b['month_start']} 매수 기준):", [(h["name"], f"{h['chg']:+.1%}", h["rank"], h["warn"]) for h in b["hold"]])
-    print("이번 달 월중 신호:", [(e["date"], e["kind"], e["name"], e["why"]) for e in b["events"]] or "없음")
+    d = out["dca"]
+    print(f"SCHD 적립: 다음 {d['next']}{' (오늘)' if d['today'] else ''} · " + (f"${d['price']:.2f} × {d.get('fx', 0):,.0f}원 → 20만원 ≈ {d.get('shares', 0):.2f}주" if "price" in d else "실패 " + d.get("error", "")))
     print("과매도:", [(o["grade"], o["name"], round(o["rsi"]), f"{o['mom']:+.0%}") for o in out["oversold"]["list"]] or "없음", "| 근접:", [(n["name"], round(n["rsi"])) for n in out["oversold"]["near"]])
     for a in out["asks"]:
         print(f"분석 회의 {a['name']}: 첫 결과 {a['first']['final']} → 최신 {a['latest'].get('final', '오류')}")
-    print("다음 정기 매수 후보:", [STOCKS[s] for s in buy3], f"(각 {PICK_BUDGET / PICK_N:g}만원)")
