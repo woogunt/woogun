@@ -178,7 +178,7 @@ select { font-family: inherit; font-size: 0.9rem; padding: 7px 8px; border: 1px 
 .lg-card em { font-style: normal; font-size: 0.72rem; color: var(--muted); overflow-wrap: anywhere; }
 .lg-card.income b { color: var(--c2); } .lg-card.save b { color: var(--accent); } .lg-card.spend b { color: var(--warn); }
 .lg-card.left { background: var(--soft); border-color: transparent; } .lg-card.left.neg b { color: var(--warn); }
-.seg.seg3 { grid-template-columns: repeat(3, 1fr); }
+.seg.seg3 { grid-template-columns: repeat(3, 1fr); } .seg.seg4 { grid-template-columns: repeat(3, 1fr) 1.5fr; }
 .lg-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .lg-empty { margin: 0; padding: 16px; text-align: center; }
 .lg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--line); }
@@ -645,6 +645,9 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .rc-prog{margin:12px 0 4px;display:grid;gap:6px;font-size:.82rem}.rc-prog b{font-weight:800}.rc-prog small{font-size:.7rem;opacity:.6}
 .rc-prog i{display:block;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}.rc-prog em{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
 .rc-more{margin-top:6px;font-size:.82rem}
+.tx.move .tx-a{color:var(--muted)}.tx.move .tx-w b{color:var(--muted)}
+.lg-row.move .lg-amt{color:var(--muted)}
+.qa-item.move b{color:var(--muted)}
 </style>
 
 </head>
@@ -706,6 +709,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       <button class="menu-i" id="m-recur" type="button"><b>매달 자동 공제</b><span id="m-recur-sub">매달 나가는 돈을 등록하면 결제일에 자동으로 기록돼요</span></button>
       <button class="menu-i" id="m-auto" type="button"><b>결제 알림 자동 기록</b><span>토스·카드 앱 알림, 승인 문자, Apple Pay 결제를 단축어로 받아와요</span></button>
       <button class="menu-i" id="m-inbox" type="button"><b>확인 대기</b><span id="m-inbox-sub">자동으로 들어온 기록을 확인해요</span></button>
+      <button class="menu-i" id="m-myname" type="button"><b>내 이름 (본인 이체 구분)</b><span>내 이름으로 오간 돈은 수입·지출에서 빼고 기록만 해요</span></button>
       <button class="menu-i" id="m-chat" type="button"><b>업데이트 요청</b><span>바꾸고 싶은 점을 적으면 Claude에게 전달돼요</span></button>
       <button class="menu-i" id="m-refresh" type="button"><b>새로고침</b><span>최신 버전 받기 · 다른 기기 기록 다시 불러오기</span></button>
       <button class="menu-i" id="m-settings" type="button"><b>설정</b><span>앱 아이콘 · 기기 연동</span></button>
@@ -821,10 +825,11 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
         <section class="sim-sec" id="lg-form">
           <div class="sim-sec-h"><span class="label" id="lg-form-title">기록 추가</span><button class="chip" id="lg-cancel" type="button" hidden>수정 취소</button></div>
-          <div class="seg seg3" role="tablist" aria-label="기록 종류">
+          <div class="seg seg4" role="tablist" aria-label="기록 종류">
             <button role="tab" id="lg-type-income" data-lgtype="income" type="button">수입</button>
             <button role="tab" id="lg-type-save" data-lgtype="save" type="button">저축</button>
             <button role="tab" id="lg-type-spend" data-lgtype="spend" type="button">지출</button>
+            <button role="tab" id="lg-type-move" data-lgtype="move" type="button">내 통장 이체</button>
           </div>
           <div class="sim-in">
             <label>날짜<input class="field" type="date" id="lg-date"></label>
@@ -1048,7 +1053,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
@@ -1662,7 +1667,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     if (!$('lg-date').value || (!lgForm.editId && !$('lg-date').value.startsWith(lgMonthKey()))) $('lg-date').value = lgDefaultDate();
     const SP = L_SPEND();
     $('lg-group-box').hidden = lgForm.type !== 'spend';
-    $('lg-cat-box').hidden = lgForm.type === 'save';
+    $('lg-cat-box').hidden = lgForm.type === 'save' || lgForm.type === 'move';
     $('lg-acc-box').hidden = lgForm.type !== 'save';
     const chips = (box, items, cur, onPick) => { const el = $(box); el.innerHTML = ''; items.forEach(([v, label]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', String(v === cur)); b.addEventListener('click', () => { onPick(v); renderLedger(); }); el.appendChild(b); }); };
     if (lgForm.type === 'spend') {
@@ -1688,8 +1693,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     if (!list.length) box.innerHTML = '<p class="note lg-empty">아직 기록이 없어요. 위에서 월급부터 적어 보세요.</p>';
     list.forEach(e => {
       const row = document.createElement('div'); row.className = 'lg-row ' + e.type + (e.id === lgForm.editId ? ' editing' : '');
-      const label = e.type === 'save' ? lgAccName(e.account) : e.type === 'spend' ? `${(SP[e.group] || {}).name || '지출'} · ${e.cat}` : e.cat;
-      const sign = e.type === 'income' ? '+' : e.type === 'save' ? '→ ' : '−';
+      const label = e.type === 'move' ? '내 통장 이체' : e.type === 'save' ? lgAccName(e.account) : e.type === 'spend' ? `${(SP[e.group] || {}).name || '지출'} · ${e.cat}` : e.cat;
+      const sign = e.type === 'income' ? '+' : e.type === 'save' || e.type === 'move' ? '→ ' : '−';
       row.innerHTML = `<button class="lg-main" type="button"><span class="lg-date">${Number(e.date.slice(8, 10))}일</span><span class="lg-what"><b></b><small></small></span><span class="lg-amt">${sign}${fmt(e.amount)}원</span></button><button class="del" type="button" aria-label="기록 삭제">×</button>`;
       row.querySelector('.lg-what b').textContent = label; row.querySelector('.lg-what small').textContent = e.memo || '';
       row.querySelector('.lg-main').addEventListener('click', () => { lgForm = { type: e.type, group: e.group || 'live', cat: e.cat, account: e.account || null, editId: e.id }; $('lg-date').value = e.date; $('lg-amount').value = fmt(e.amount); $('lg-memo').value = e.memo || ''; renderLedger(); $('lg-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -1744,7 +1749,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const entry = { id: lgForm.editId || newId(), t: Date.now(), date, type: lgForm.type, amount, memo: $('lg-memo').value.trim() };
     if (entry.type === 'spend') { entry.group = lgForm.group; entry.cat = lgForm.cat; }
     else if (entry.type === 'income') entry.cat = lgForm.cat;
-    else entry.account = lgForm.account;
+    else if (entry.type === 'save') entry.account = lgForm.account;
     const all = LEDGER(), old = all.find(x => x.id === entry.id), oldDate = old && old.date;
     if (old) Object.keys(old).forEach(k => delete old[k]), Object.assign(old, entry); else all.push(entry);
     // 월급이면 그 달 월급 칸도 맞춤 (수정 전 날짜도 다시 계산)
@@ -2191,18 +2196,19 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   const isSpend = e => e.type === 'spend', isInc = e => e.type === 'income', isSave = e => e.type === 'save';
   function daysIn(y, m) { return new Date(y, m + 1, 0).getDate(); }
   function todayStr() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
-  function entryLabel(e) { const SP = L_SPEND(); return e.type === 'save' ? lgAccName(e.account) : e.type === 'spend' ? e.cat || (SP[e.group] || {}).name || '지출' : e.cat || '수입'; }
+  function entryLabel(e) { const SP = L_SPEND(); if (e.type === 'move') return '내 통장 이체'; return e.type === 'save' ? lgAccName(e.account) : e.type === 'spend' ? e.cat || (SP[e.group] || {}).name || '지출' : e.cat || '수입'; }
   function CAT_ICON(e) { // 항목별 아이콘·색
     const map = { '식비': ['🍚', '#FFF1E6'], '카페·간식': ['☕️', '#F5EDE6'], '쇼핑': ['🛍️', '#FDEBEF'], '문화·여가': ['🎬', '#EFEBFF'], '의료': ['💊', '#E8F7EF'], '경조사': ['🎁', '#FFF0F3'], '기타': ['💳', '#EEF1F5'],
       '월세·관리비': ['🏠', '#EAF2FF'], '통신비': ['📱', '#E9F6FB'], '보험': ['🛡️', '#EAF0FF'], '구독': ['📺', '#F1ECFF'], '교통': ['🚌', '#E7F6F1'], '학비': ['📚', '#FFF6E0'], '기타 고정비': ['📌', '#EEF1F5'],
       '대출 상환': ['🏦', '#EEF1F5'], '카드 할부': ['💳', '#EEF1F5'], '기타 상환': ['🏦', '#EEF1F5'], '월급': ['💰', '#E8F0FF'], '부수입': ['💵', '#E8F7EF'], '용돈': ['🪙', '#FFF6E0'], '기타 수입': ['✨', '#E8F0FF'] };
     if (e.type === 'save') return ['🐷', '#E8F7EF'];
+    if (e.type === 'move') return ['🔁', '#EEF1F5'];
     return map[e.cat] || (e.type === 'income' ? ['💰', '#E8F0FF'] : ['💳', '#EEF1F5']);
   }
   function subLine(e) {
     const SP = L_SPEND(), parts = [];
     if (e.type === 'spend') parts.push(e.cat || (SP[e.group] || {}).name || '지출');
-    else if (e.type === 'income') parts.push(e.cat || '수입'); else parts.push('저축');
+    else if (e.type === 'income') parts.push(e.cat || '수입'); else if (e.type === 'move') parts.push('내 통장 이체 · 합계 제외'); else parts.push('저축');
     if (e.method) parts.push(e.method); else if (e.auto) parts.push('자동 기록'); else if (e.src === 'photo') parts.push('사진');
     return parts.join(' · ');
   }
@@ -2212,7 +2218,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const wrap = document.createElement('div'); wrap.className = 'sw';
     wrap.innerHTML = `<div class="sw-act"><button type="button" class="sw-edit">✎<span>수정</span></button><button type="button" class="sw-del">🗑<span>삭제</span></button></div>`;
     const row = document.createElement('div'); row.className = 'tx ' + e.type; row.setAttribute('role', 'button'); row.tabIndex = 0;
-    const [ic, bg] = CAT_ICON(e), sign = e.type === 'income' ? '+' : e.type === 'save' ? '' : '−';
+    const [ic, bg] = CAT_ICON(e), sign = e.type === 'income' ? '+' : e.type === 'save' || e.type === 'move' ? '' : '−';
     row.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small></small></span><span class="tx-a">${sign}${fmt(e.amount)}원</span>`;
     row.querySelector('.tx-w b').textContent = titleOf(e);
     row.querySelector('.tx-w small').textContent = subLine(e);
@@ -2577,12 +2583,13 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const box = $('qa-preview'); box.innerHTML = '';
     qaItems.forEach((it, i) => {
       const row = document.createElement('div'); row.className = 'qa-item ' + it.type;
-      const kinds = [['spend', '지출'], ['income', '수입'], ['save', '저축']];
-      row.innerHTML = `<div class="qa-top"><span class="qa-memo"></span><b>${it.type === 'income' ? '+' : it.type === 'save' ? '→ ' : '−'}${fmt(it.amount)}원</b></div><div class="sim-picks qa-kinds"></div><div class="sim-picks qa-cats"></div>`;
+      const kinds = [['spend', '지출'], ['income', '수입'], ['save', '저축'], ['move', '이체']];
+      row.innerHTML = `<div class="qa-top"><span class="qa-memo"></span><b>${it.type === 'income' ? '+' : it.type === 'save' || it.type === 'move' ? '→ ' : '−'}${fmt(it.amount)}원</b></div><div class="sim-picks qa-kinds"></div><div class="sim-picks qa-cats"></div>`;
       row.querySelector('.qa-memo').textContent = it.memo || it.cat || '';
       if (it.date !== ($('qa-date').value || todayStr())) { const tg = document.createElement('span'); tg.className = 'qa-dtag'; const [, mo, d] = it.date.split('-').map(Number); tg.textContent = mo + '/' + d; row.querySelector('.qa-memo').prepend(tg); }
       kinds.forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = l; b.setAttribute('aria-pressed', String(it.type === k)); b.addEventListener('click', () => { it.type = k; if (k === 'save') it.account = it.account || accGuess(it.memo || ''); if (k === 'spend' && !it.group) Object.assign(it, catGuess(it.memo || '')); if (k === 'income' && !L_INCOME().includes(it.cat)) it.cat = '부수입'; drawCats(); row.className = 'qa-item ' + k; }); row.querySelector('.qa-kinds').appendChild(b); });
-      const drawCats = () => { const c = row.querySelector('.qa-cats'); c.innerHTML = ''; row.querySelectorAll('.qa-kinds .chip').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === kinds.find(k => k[0] === it.type)[1])));
+      const drawCats = () => { const c = row.querySelector('.qa-cats'); c.innerHTML = ''; row.querySelector('b').textContent = (it.type === 'income' ? '+' : it.type === 'save' || it.type === 'move' ? '→ ' : '−') + fmt(it.amount) + '원'; row.querySelectorAll('.qa-kinds .chip').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === kinds.find(k => k[0] === it.type)[1])));
+        if (it.type === 'move') { row.querySelectorAll('.qa-kinds .chip').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === '이체'))); c.innerHTML = '<p class="note" style="margin:0">내 통장끼리 옮긴 돈 · 수입/지출 합계에 안 들어가요</p>'; return; }
         const opts = it.type === 'income' ? L_INCOME().map(x => [x, x]) : it.type === 'save' ? (state.sim.accounts || []).map(a => [a.id, lgAccName(a.id)]) : Object.entries(L_SPEND()).flatMap(([g, o]) => o.cats.map(x => [g + '|' + x, x]));
         const curV = it.type === 'income' ? it.cat : it.type === 'save' ? it.account : it.group + '|' + it.cat;
         const shown = it.type === 'spend' ? opts.filter(o => o[0].startsWith(it.group + '|') || o[0] === curV) : opts;
@@ -2595,8 +2602,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   }
   function addEntries(items, src) {
     const touched = new Set();
-    items.forEach(it => { const e = { id: newId(), t: Date.now(), date: it.date, type: it.type, amount: it.amount, memo: it.memo || '' }; if (it.at) e.at = it.at; if (it.method) e.method = it.method;
-      if (it.type === 'spend') { e.group = it.group; e.cat = it.cat; } else if (it.type === 'income') e.cat = it.cat; else e.account = it.account;
+    items.forEach(it => { const e = { id: newId(), t: Date.now(), date: it.date, type: it.type, amount: it.amount, memo: it.memo || '' }; if (it.at) e.at = it.at; if (it.method) e.method = it.method; if (it.xfer) e.xfer = true;
+      if (it.type === 'spend') { e.group = it.group; e.cat = it.cat; } else if (it.type === 'income') e.cat = it.cat; else if (it.type === 'save') e.account = it.account;
       if (src) e.src = src; LEDGER().push(e); if (e.type === 'income' && e.cat === '월급') touched.add(e.date); });
     touched.forEach(d => lgSyncSalary(d));
     syncSalary(); renderMonths(); save(); renderResult();
@@ -2716,11 +2723,29 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const moim = /모임\s*통장|모임\s*회비/.test(text);
     const items = parseQuick(text, date).filter(it => it.amount > 0 && !(moim && it.type === 'income')); // 모임통장 입금은 수입으로 안 잡음
+    const xfer = /이체|송금|보냈|출금|입금/.test(text) && !/카드|승인|결제|일시불|할부/.test(text); if (xfer) items.forEach(it => it.xfer = true);
+    if (isSelfMove(text)) items.forEach(it => { if (it.type === 'spend' || it.type === 'income') toMove(it); });
     const method = methodGuess(text), fresh = [];
     items.forEach(it => { Object.assign(it, { at: it.date === date ? at : undefined, method, src }); if (!isDupAuto(it, LEDGER()) && !isDupAuto(it, fresh)) fresh.push(it); });
-    if (fresh.length) addEntries(fresh, src);
+    if (fresh.length) { addEntries(fresh, src); pairMoves(); }
     return fresh.length;
   }
+  // ── 내 통장끼리 이체: 기록은 남기되 수입/지출 합계에서 뺌 ──
+  function toMove(it) { it.type = 'move'; delete it.group; delete it.cat; delete it.account; it.memo = (it.memo || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(); if (!it.memo) it.memo = '내 통장 이체'; return it; }
+  function isSelfMove(text) {
+    if (/내\s*(계좌|통장)|본인\s*(계좌|명의|이체)|자기\s*계좌|계좌\s*간\s*이체|내\s*다른\s*(계좌|통장)|내\s*(토스|KB|국민|카카오|신한|우리|하나|농협)\S*\s*(계좌|통장)/.test(text)) return true;
+    const nm = (state.myName || '').trim(); if (nm.length < 2) return false;
+    const e = nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(e + '\\s*님?\\s*(에게|께|으로|로)?\\s*[\\d,]*\\s*원?\\s*(보냈|송금|이체)|(입금|출금|이체)\\S*\\s*' + e + '|' + e + '\\s*(입금|출금)').test(text);
+  }
+  function pairMoves() { // 같은 금액이 30분 안에 한쪽에서 나가고 다른 쪽으로 들어오면 내 통장 이체로 봄
+    const L = LEDGER().filter(e => e.at && e.xfer), now = Date.now(); let n = 0;
+    L.filter(e => e.type === 'spend' && now - new Date(e.at) < 864e5 * 3).forEach(o => {
+      const i = L.find(e => e.type === 'income' && e.cat !== '월급' && e.amount === o.amount && Math.abs(new Date(e.at) - new Date(o.at)) <= 30 * 60e3);
+      if (i) { [o, i].forEach(x => { toMove(x); }); n++; } });
+    if (n) { save(); renderResult(); }
+  }
+  function setMyName() { const v = prompt('내 이름을 적어 주세요.\n이 이름으로 보내거나 받은 돈은 ‘내 통장 이체’로 기록돼요 (수입·지출 합계 제외).', state.myName || ''); if (v === null) return; state.myName = v.trim(); save(); flash(state.myName ? `‘${state.myName}’ 이체는 합계에서 빼요` : '이름을 지웠어요'); }
   function addInbox(text, src, when) {
     const date = when ? (() => { const d = new Date(when); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; })() : todayStr();
     const items = parseQuick(text, date); state.inbox = state.inbox || [];
@@ -2959,7 +2984,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
     location.reload();
   }
-  $('homeChat').addEventListener('click', openChat); $('m-chat').addEventListener('click', openChat);
+  $('homeChat').addEventListener('click', openChat); $('m-chat').addEventListener('click', openChat); $('m-myname').addEventListener('click', setMyName);
   $('homeRefresh').addEventListener('click', hardRefresh); $('m-refresh').addEventListener('click', hardRefresh);
   $('homeGear').addEventListener('click', () => $('openSettings').click()); $('m-settings').addEventListener('click', () => $('openSettings').click());
   $('m-recur').addEventListener('click', () => { renderRecur(); openSheet('sheetRecur'); });
