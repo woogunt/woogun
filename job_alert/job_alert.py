@@ -156,7 +156,7 @@ def search_jobkorea(cfg: dict) -> list[Job]:
                 continue
             idx = parts.index(title) if title in parts else 0
             after = parts[idx + 1:]
-            company = after[0] if after else ""
+            company = next((p for p in after if p not in ("스크랩", "신입 지원 가능", "즉시 지원", "•")), "")
             loc = next((p for p in after if re.fullmatch(REGION_RE, p)), "")
             sal = next((p for p in after if re.match(r"(연봉|월급|시급|일급|주급|건당)", p)), "")
             jobs[gid] = Job(
