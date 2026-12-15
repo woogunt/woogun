@@ -237,11 +237,23 @@ SITES = {
 }
 
 
+def is_target(job: Job, cfg: dict) -> bool:
+    """제목에 '지게차'가 있는 공고만 대상 (여러 직무를 한꺼번에 뽑는 공고 제외)."""
+    return cfg["keyword"] in job.title
+
+
+def in_region(job: Job, cfg: dict, detail: str = "") -> bool:
+    """근무지에 울산이 포함돼야 함. 목록에 근무지가 없으면 제목·상세에서 확인."""
+    region = cfg["region_name"]
+    if job.location.strip(" -"):
+        return region in job.location
+    return region in job.title or region in detail
+
+
 def classify(job: Job, detail: str, cfg: dict) -> None:
     head = f"{job.title} {job.extra.get('summary', '')}"
     text = f"{head} {detail}"
-    # 지게차가 제목·직무요약에 있어야 '지게차 공고'로 인정 (상세에 '지게차 우대' 정도만 있는 공고 제외)
-    if cfg["keyword"] not in head:
+    if not is_target(job, cfg) or not in_region(job, cfg, detail):
         job.status = "no"
         return
     pat = re.compile(cfg["shift_regex"])
@@ -258,6 +270,13 @@ def classify(job: Job, detail: str, cfg: dict) -> None:
         job.status = "unknown"
     else:
         job.status = "no"
+
+
+def _safe_detail(detail_fn, job: Job) -> str:
+    try:
+        return detail_fn(job)
+    except Exception:
+        return ""
 
 
 def annual_salary_max(text: str) -> float | None:
@@ -303,14 +322,15 @@ def run(args) -> int:
             continue
         for job in jobs:
             # 고연봉 지게차 공고: 교대 여부와 상관없이 목록 급여만으로 판단 (상세 안 열어도 됨)
-            if cfg["keyword"] in f"{job.title} {job.extra.get('summary', '')}":
+            if is_target(job, cfg):
                 ann = annual_salary_max(job.salary)
-                if ann is not None and ann >= high_min and ("high:" + job.key not in seen or args.all):
+                if (ann is not None and ann >= high_min and ("high:" + job.key not in seen or args.all)
+                        and in_region(job, cfg, "" if job.location.strip(" -") else _safe_detail(detail, job))):
                     job.extra["annual"] = ann
                     high.append(job)
             if job.key in seen and not args.all:
                 continue
-            if cfg["keyword"] not in f"{job.title} {job.extra.get('summary', '')}":
+            if not is_target(job, cfg) or (job.location.strip(" -") and not in_region(job, cfg)):
                 job.status = "no"          # 상세를 열 필요도 없음
             else:
                 try:
@@ -333,7 +353,7 @@ def run(args) -> int:
     unknown = [j for j in found if j.status == "unknown"]
 
     lines = [f"# 지게차 채용 알림 ({now:%Y-%m-%d %H:%M} KST)", "",
-             f"조건: {cfg['region_name']} · {cfg['keyword']} · 교대근무 / 급여 무관", "",
+             f"조건: {cfg['region_name']} 근무 · 제목에 {cfg['keyword']} · 교대근무 / 급여 무관", "",
              f"새 공고 **{len(match)}건** (교대 확인) · 직접 확인 필요 {len(unknown)}건"
              f" · 연봉 {high_min:,}만원↑ 지게차 {len(high)}건", ""]
 
