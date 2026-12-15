@@ -637,6 +637,14 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .ls-where{display:flex;flex-direction:column;gap:2px}.ls-w{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:6px 2px;border-bottom:1px solid var(--line)}
 .ls-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ls-w small{color:var(--muted);font-size:.75rem}.ls-w b{font-weight:800;white-space:nowrap}
 .qa-dtag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;margin-right:6px;border-radius:6px;background:var(--soft);color:var(--accent);vertical-align:1px}
+.rc-row.rc-chk{grid-template-columns:28px 44px minmax(0,1fr) auto;gap:10px;cursor:pointer}
+.rc-ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:transparent;color:#fff;font-weight:800;font-size:.85rem;display:grid;place-items:center;padding:0}
+.rc-ck[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.rc-row.done .tx-w b,.rc-row.done .rc-r b{color:var(--muted,#8a8f98);text-decoration:line-through;text-decoration-thickness:1px}
+.rc-row.done .tx-ic{opacity:.5}.rc-row.done .rc-dd2{background:var(--soft);color:var(--ok)}
+.rc-prog{margin:12px 0 4px;display:grid;gap:6px;font-size:.82rem}.rc-prog b{font-weight:800}.rc-prog small{font-size:.7rem;opacity:.6}
+.rc-prog i{display:block;height:6px;border-radius:99px;background:var(--soft);overflow:hidden}.rc-prog em{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.rc-more{margin-top:6px;font-size:.82rem}
 </style>
 
 </head>
@@ -1040,7 +1048,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
@@ -2792,21 +2800,34 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
         if (!$('r-day').value) $('r-day').focus(); else $('r-amount').focus(); });
       box.appendChild(b); });
   }
+  var recurShowAll = false;
+  function toggleSent(r, sk) { // 내가 보낸 자동 공제 체크 (이번 달). 아직 장부에 없으면 오늘 날짜로 기록, 체크 해제하면 체크로 만든 기록만 지움
+    state.recurSent = state.recurSent || {}; const arr = state.recurSent[sk] = state.recurSent[sk] || [], on = !arr.includes(r.id);
+    if (on) { arr.push(r.id);
+      if (!LEDGER().some(e => e.rid === r.id && e.date.startsWith(sk))) { const e = { id: `r_${r.id}_${sk}`, rid: r.id, auto: true, chk: true, t: Date.now(), date: todayStr(), type: r.kind === 'save' ? 'save' : 'spend', amount: r.amount, memo: r.name };
+        if (e.type === 'save') e.account = r.account; else { e.group = r.group || 'fixed'; e.cat = r.cat; } LEDGER().push(e); } }
+    else { state.recurSent[sk] = arr.filter(x => x !== r.id); const L = LEDGER(), i = L.findIndex(e => e.rid === r.id && e.chk && e.date.startsWith(sk)); if (i >= 0) L.splice(i, 1); }
+    Object.keys(state.recurSent).forEach(k => { if (k < ymKey(new Date().getFullYear() - 1, new Date().getMonth())) delete state.recurSent[k]; });
+    save(); renderResult(); flash(on ? `${r.name} 보냈어요 ✓` : `${r.name} 체크를 풀었어요`);
+  }
   function renderHomeRecur() {
     const rs = state.recurring || [], box = $('h-recur');
     const saveT = rs.filter(r => r.kind === 'save').reduce((s, r) => s + r.amount, 0), spendT = rs.filter(r => r.kind !== 'save').reduce((s, r) => s + r.amount, 0);
     if (!rs.length) { box.innerHTML = `<div class="card-h"><b>매달 자동으로 빠지는 돈</b></div><p class="note" style="margin:0">적금·투자·청약, 통신비·월세처럼 매달 나가는 돈을 등록하면 그날 자동으로 기록돼요.</p><button class="btn" type="button" id="h-recur-add">+ 자동 공제 등록하기</button>`; }
     else {
-      const items = rs.map(r => Object.assign({ r }, nextDue(r))).sort((a, b) => a.d - b.d);
+      const sk = ymKey(new Date().getFullYear(), new Date().getMonth()), sent = (state.recurSent || {})[sk] || [];
+      const items = rs.map(r => Object.assign({ r, done: sent.includes(r.id) }, nextDue(r))).sort((a, b) => a.done - b.done || a.d - b.d);
+      const doneN = items.filter(x => x.done).length, doneAmt = items.filter(x => x.done).reduce((s, x) => s + x.r.amount, 0);
       box.innerHTML = `<div class="card-h"><b>매달 자동으로 빠지는 돈</b><button class="link" type="button" id="h-recur-add">관리 ›</button></div>
         <div class="rc-sum"><div><span>저축·투자</span><b class="sav">${fmt(saveT)}원</b></div><div><span>고정비</span><b>${fmt(spendT)}원</b></div><div><span>합계</span><b>${fmt(saveT + spendT)}원</b></div></div>
+        <div class="rc-prog"><span>이번 달 보낸 돈 <b>${doneN}/${items.length}건</b> · ${fmt(doneAmt)}원</span><i><em style="width:${items.length ? Math.round(doneN / items.length * 100) : 0}%"></em></i><small>보낸 항목을 누르면 체크돼요 · 다시 누르면 풀려요</small></div>
         <div class="rc-list"></div>`;
-      const list = box.querySelector('.rc-list');
-      items.slice(0, 6).forEach(({ r, dd }) => { const [ic, bg] = r.kind === 'save' ? ['🐷', '#E8F7EF'] : CAT_ICON({ type: 'spend', cat: r.cat });
-        const el = document.createElement('div'); el.className = 'rc-row';
-        el.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? '저축·투자' : r.cat}</small></span><span class="rc-r"><b>${fmt(r.amount)}원</b><small class="rc-dd2">${dd === 0 ? '오늘' : 'D-' + dd}</small></span>`;
-        el.querySelector('b').textContent = r.name; list.appendChild(el); });
-      if (items.length > 6) list.insertAdjacentHTML('beforeend', `<p class="note" style="margin:6px 0 0">외 ${items.length - 6}건</p>`);
+      const list = box.querySelector('.rc-list'), lim = recurShowAll ? items.length : 6;
+      items.slice(0, lim).forEach(({ r, dd, done }) => { const [ic, bg] = r.kind === 'save' ? ['🐷', '#E8F7EF'] : CAT_ICON({ type: 'spend', cat: r.cat });
+        const el = document.createElement('div'); el.className = 'rc-row rc-chk' + (done ? ' done' : '');
+        el.innerHTML = `<button class="rc-ck" type="button" aria-pressed="${done}" aria-label="보냈어요">${done ? '✓' : ''}</button><span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? '저축·투자' : r.cat}</small></span><span class="rc-r"><b>${fmt(r.amount)}원</b><small class="rc-dd2">${done ? '보냄 ✓' : dd === 0 ? '오늘' : 'D-' + dd}</small></span>`;
+        el.querySelector('.tx-w b').textContent = r.name; el.addEventListener('click', () => toggleSent(r, sk)); list.appendChild(el); });
+      if (items.length > 6) { const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'link rc-more'; mb.textContent = recurShowAll ? '접기' : `외 ${items.length - 6}건 더 보기`; mb.addEventListener('click', () => { recurShowAll = !recurShowAll; renderHomeRecur(); }); list.appendChild(mb); }
     }
     box.querySelector('#h-recur-add').addEventListener('click', () => { renderRecur(); openSheet('sheetRecur'); });
   }
