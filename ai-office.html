@@ -655,7 +655,7 @@
   <section class="s-card s-plan" aria-labelledby="s-plan-h">
     <h2 id="s-plan-h">매달 계획</h2>
     <p><b>ISA 30만원</b> 나스닥100 10만 · S&amp;P500 10만 · 코스피200 7만 · 코스닥150 3만 (팔지 않고 적립)</p>
-    <p><b>일반 계좌 20만원</b> 미국 SCHD 적립 · 매달 첫 거래일 미장 개장 후 · 배당 재투자, 팔지 않음</p>
+    <p><b>일반 계좌 20만원</b> 미국 SCHD 적립 · 매달 15일 밤 미장 개장 후 한 번에 · 배당 재투자, 팔지 않음</p>
   </section>
   <p class="s-foot">규칙에 따른 신호일 뿐 투자 권유가 아니며 수익을 보장하지 않습니다. 자료: Yahoo Finance (장중 약 15~20분 지연).</p>
 </div>
@@ -1025,7 +1025,7 @@ function renderMarket() {
     : `<span class="chip">없음</span>` + ((os.near || []).length ? `<span class="lab">· RSI 낮은 순: ${os.near.map(n => `${n.name} ${n.rsi.toFixed(0)}`).join(", ")}</span>` : ""));
   const dc = MARKET.dca;
   if (dc) {
-    document.getElementById("sig-today").innerHTML = `<span class="lab">다음 적립일</span><span class="chip${dc.today ? " buy" : ""}">${dc.today ? "오늘 밤 " : ""}${mdLabel(dc.next)}</span><span class="lab">미국 첫 거래일 · 개장 후</span>`;
+    document.getElementById("sig-today").innerHTML = `<span class="lab">다음 적립일</span><span class="chip${dc.today ? " buy" : ""}">${dc.today ? "오늘 밤 " : ""}${mdLabel(dc.next)}</span><span class="lab">매달 15일 · 밤 개장 후</span>`;
     document.getElementById("sig-hold").innerHTML = dc.price ? `<span class="lab">20만원이면</span><span class="chip">약 ${dc.shares ? dc.shares.toFixed(2) : "-"}주</span><span class="lab">$${dc.price.toFixed(2)}${dc.fx ? ` × ${Math.round(dc.fx).toLocaleString()}원` : ""}</span>` : `<span class="lab">가격을 못 불러왔어요</span>`;
   }
   const mine = schdHold();
@@ -1244,7 +1244,7 @@ function renderSimple() {
     : `<p class="s-empty">오늘은 새 신호가 없어요.<small>다음 SCHD 적립일 ${mdLabel(dc.next)} · 과매도 추천 없음 · 아침 7:23, 국장 3시간마다, 미장 개장 후 1시간까지 점검해요</small></p>`;
   const mine = schdHold();
   $("s-dca").innerHTML = [
-    `<div class="s-row"><span class="nm">다음 적립일<small>미국 첫 거래일 · 한국 시각 밤 개장 후</small></span><span class="v">${dc.today ? "오늘 밤" : mdLabel(dc.next)}</span><span class="r"></span></div>`,
+    `<div class="s-row"><span class="nm">다음 적립일<small>매달 15일 (휴장이면 다음 거래일) · 밤 개장 후 한 번에</small></span><span class="v">${dc.today ? "오늘 밤" : mdLabel(dc.next)}</span><span class="r"></span></div>`,
     dc.price ? `<div class="s-row"><span class="nm">20만원이면<small>현재가 $${dc.price.toFixed(2)}${dc.fx ? ` · 환율 ${Math.round(dc.fx).toLocaleString()}원` : ""} · 소수점 매수 기준</small></span><span class="v">약 ${dc.shares ? dc.shares.toFixed(2) : "-"}주</span><span class="r">${dc.whole != null ? `온주 ${dc.whole}주` : ""}</span></div>` : "",
     mine ? `<div class="s-row"><span class="nm">내 SCHD<small>평단 $${mine.avg.toFixed(2)} · 평가 $${mine.value.toFixed(0)}</small></span><span class="v">${+mine.qty.toFixed(2)}주</span><span class="r">${sp(mine.pnl_pct)}</span></div>` : "",
   ].join("");

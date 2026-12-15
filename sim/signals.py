@@ -86,23 +86,24 @@ def live_book():
                 today=[e for e in events if e["date"] == str(last.date())])
 
 
-def us_first_trading_day(y, m):
-    """미국 증시의 그달 첫 거래일 (주말, 1월 1일(일요일이면 다음 날), 9월 첫 월요일 노동절 제외)."""
-    d = dt.date(y, m, 1)
+DCA_DAY = 15   # 매달 15일(미국 날짜)에 한 번에 매수. 한국 시각으로는 15일 밤 개장 ~ 16일 새벽
+
+def us_buy_day(y, m, day=DCA_DAY):
+    """그달 day일 또는 그 뒤 첫 미국 거래일. 15일 무렵 휴장: 1월 마틴 루서 킹 데이·2월 대통령의 날(셋째 월요일)."""
+    d = dt.date(y, m, day)
     while True:
-        hol = (m == 1 and (d.day == 1 or (d.day == 2 and d.weekday() == 0)))
-        hol = hol or (m == 9 and d.weekday() == 0 and d.day <= 7)
-        if d.weekday() < 5 and not hol: return d
+        third_mon = d.weekday() == 0 and 15 <= d.day <= 21 and m in (1, 2)
+        if d.weekday() < 5 and not third_mon: return d
         d += dt.timedelta(days=1)
 
 def dca(board_rows):
     """일반 계좌 SCHD 적립: 다음 적립일, 현재가·환율, 20만원으로 살 수 있는 수량."""
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()   # 한국 날짜
-    nxt = us_first_trading_day(today.year, today.month)
+    nxt = us_buy_day(today.year, today.month)
     if nxt < today:
         y, m = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
-        nxt = us_first_trading_day(y, m)
-    out = dict(sym=DCA_SYM, won=DCA_WON, account="일반 계좌", next=str(nxt), today=nxt == today)
+        nxt = us_buy_day(y, m)
+    out = dict(sym=DCA_SYM, won=DCA_WON, account="일반 계좌", day=DCA_DAY, next=str(nxt), today=nxt == today)
     try:
         s, meta = fetch(DCA_SYM, "5d")
         price = meta.get("regularMarketPrice") or float(s.dropna().iloc[-1])
@@ -161,7 +162,7 @@ if __name__ == "__main__":
         generated=dt.datetime.now(dt.timezone.utc).isoformat(), data_until=str(px.index[-1].date()),
         oversold=oversold_scan(px), asks=ask_updates(), recs=__import__("recommend").run(), board=bd, dca=dca(bd), indexes=idx, etfs=etf, top=top, below=below,
         isa=[dict(sym=s, name=n, man=m) for s, n, m in ISA],
-        rules=dict(buy="매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립, 일반 계좌에서 SCHD 20만원 적립.",
+        rules=dict(buy="매달 첫 거래일: ISA에서 지수 ETF 4개를 정해진 금액대로 적립. 매달 15일(미국 날짜, 휴장이면 다음 거래일): 일반 계좌에서 SCHD 20만원 한 번에 적립.",
                    index="ISA 지수 ETF와 SCHD는 팔지 않고 계속 적립."),
     )
     (HERE / "signals.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
