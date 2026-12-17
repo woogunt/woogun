@@ -2712,6 +2712,11 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const ats = new Set((state.autoLog || []).filter(x => re.test(x.raw || '')).map(x => Date.parse(x.at)));
     LEDGER().forEach(e => { if (e.type === 'spend' && (re.test(e.memo || '') || (e.at && [...ats].some(t => Math.abs(t - Date.parse(e.at)) < 120000) && /오픈뱅킹|대금|출금|^결제$/.test(e.memo || '')))) { e.type = 'move'; e.card = true; e.memo = '카드대금'; delete e.group; delete e.cat; n++; } });
     state.cardFix2 = true; save(); if (n) setTimeout(() => flash(`카드대금 출금 ${n}건을 지출에서 뺐어요`), 1200); } catch (e) {} })();
+  (function selfMoveFix3() { try { if (state.moveFix3) return; let n = 0;
+    LEDGER().forEach(e => { const m = (e.memo || '').trim();
+      if (e.type === 'spend' && /오픈\s*뱅킹|카드\s*(대금|출금)/.test(m)) { e.type = 'move'; e.card = /카드/.test(m + (e.method || '')); if (e.card) e.memo = '카드대금'; delete e.group; delete e.cat; n++; }
+      else if (e.type === 'income' && (/오픈\s*뱅킹/.test(m) || /^(전자금융|인터넷뱅킹|모바일뱅킹|스마트뱅킹|타행이체|대체)$/.test(m))) { e.type = 'move'; delete e.cat; n++; } });
+    state.moveFix3 = true; if (n) { save(); setTimeout(() => flash(`카드대금·내 통장 이체 ${n}건을 수입/지출에서 뺐어요`), 1500); } else save(); } catch (e) {} })();
   (function moimFix() { try { if (state.moimFix1) return; const lg = (state.autoLog || []).filter(x => x.n && /모임\s*통장|모임\s*회비/.test(x.raw || ''));
     const ats = new Set(lg.map(x => Date.parse(x.at))); let removed = 0;
     if (ats.size && state.ledger && Array.isArray(state.ledger.entries)) { const before = state.ledger.entries.length;
@@ -2733,6 +2738,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const items = parseQuick(text, date).filter(it => it.amount > 0 && !(moim && it.type === 'income')); // 모임통장 입금은 수입으로 안 잡음
     const xfer = /이체|송금|보냈|출금|입금/.test(text) && !/카드|승인|결제|일시불|할부/.test(text); if (xfer) items.forEach(it => it.xfer = true);
     if (/카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(text)) items.forEach(it => { if (it.type === 'spend') { toMove(it); it.memo = '카드대금'; it.card = true; } }); // 카드대금 출금은 이미 카드 결제로 잡혀서 지출 아님
+    if (/오픈\s*뱅킹/.test(text)) items.forEach(it => { if (it.type === 'spend' || it.type === 'income') toMove(it); }); // 오픈뱅킹은 내 계좌끼리 옮기는 것
+    items.forEach(it => { if (it.type === 'income' && /^(전자금융|인터넷뱅킹|모바일뱅킹|스마트뱅킹|타행이체|대체)$/.test((it.memo || '').trim())) toMove(it); }); // 보낸 사람 이름 없는 입금 = 내 통장에서 옮긴 돈
     if (isSelfMove(text)) items.forEach(it => { if (it.type === 'spend' || it.type === 'income') toMove(it); });
     const method = methodGuess(text), fresh = [];
     items.forEach(it => { Object.assign(it, { at: it.date === date ? at : undefined, method, src }); if (!isDupAuto(it, LEDGER()) && !isDupAuto(it, fresh)) fresh.push(it); });
