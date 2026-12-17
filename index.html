@@ -1693,7 +1693,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     if (!list.length) box.innerHTML = '<p class="note lg-empty">아직 기록이 없어요. 위에서 월급부터 적어 보세요.</p>';
     list.forEach(e => {
       const row = document.createElement('div'); row.className = 'lg-row ' + e.type + (e.id === lgForm.editId ? ' editing' : '');
-      const label = e.type === 'move' ? (e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/.test(e.memo || '') ? '카드대금' : '내 통장 이체') : e.type === 'save' ? lgAccName(e.account) : e.type === 'spend' ? `${(SP[e.group] || {}).name || '지출'} · ${e.cat}` : e.cat;
+      const label = e.type === 'move' ? (e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '') ? '카드대금' : '내 통장 이체') : e.type === 'save' ? lgAccName(e.account) : e.type === 'spend' ? `${(SP[e.group] || {}).name || '지출'} · ${e.cat}` : e.cat;
       const sign = e.type === 'income' ? '+' : e.type === 'save' || e.type === 'move' ? '→ ' : '−';
       row.innerHTML = `<button class="lg-main" type="button"><span class="lg-date">${Number(e.date.slice(8, 10))}일</span><span class="lg-what"><b></b><small></small></span><span class="lg-amt">${sign}${fmt(e.amount)}원</span></button><button class="del" type="button" aria-label="기록 삭제">×</button>`;
       row.querySelector('.lg-what b').textContent = label; row.querySelector('.lg-what small').textContent = e.memo || '';
@@ -2202,13 +2202,13 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       '월세·관리비': ['🏠', '#EAF2FF'], '통신비': ['📱', '#E9F6FB'], '보험': ['🛡️', '#EAF0FF'], '구독': ['📺', '#F1ECFF'], '교통': ['🚌', '#E7F6F1'], '학비': ['📚', '#FFF6E0'], '기타 고정비': ['📌', '#EEF1F5'],
       '대출 상환': ['🏦', '#EEF1F5'], '카드 할부': ['💳', '#EEF1F5'], '기타 상환': ['🏦', '#EEF1F5'], '월급': ['💰', '#E8F0FF'], '부수입': ['💵', '#E8F7EF'], '용돈': ['🪙', '#FFF6E0'], '기타 수입': ['✨', '#E8F0FF'] };
     if (e.type === 'save') return ['🐷', '#E8F7EF'];
-    if (e.type === 'move') return e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/.test(e.memo || '') ? ['💳', '#EEF1F5'] : ['🔁', '#EEF1F5'];
+    if (e.type === 'move') return e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '') ? ['💳', '#EEF1F5'] : ['🔁', '#EEF1F5'];
     return map[e.cat] || (e.type === 'income' ? ['💰', '#E8F0FF'] : ['💳', '#EEF1F5']);
   }
   function subLine(e) {
     const SP = L_SPEND(), parts = [];
     if (e.type === 'spend') parts.push(e.cat || (SP[e.group] || {}).name || '지출');
-    else if (e.type === 'income') parts.push(e.cat || '수입'); else if (e.type === 'move') parts.push((e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/.test(e.memo || '') ? '카드대금 출금' : '내 통장 이체') + ' · 합계 제외'); else parts.push('저축');
+    else if (e.type === 'income') parts.push(e.cat || '수입'); else if (e.type === 'move') parts.push((e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '') ? '카드대금 출금' : '내 통장 이체') + ' · 합계 제외'); else parts.push('저축');
     if (e.method) parts.push(e.method); else if (e.auto) parts.push('자동 기록'); else if (e.src === 'photo') parts.push('사진');
     return parts.join(' · ');
   }
@@ -2562,7 +2562,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       else { const g = catGuess(label); out.push({ type: 'spend', group: g.group, cat: g.cat, amount, date: date2, memo: label }); }
     }
     });
-    out.forEach(it => { if (it.type === 'spend' && /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/.test(it.memo || '')) { toMove(it); it.card = true; } });
+    out.forEach(it => { if (it.type === 'spend' && /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(it.memo || '')) { toMove(it); it.card = true; } });
     return out;
   }
   // 빠른 입력 날짜: "12월 13일 배민 100원", "12/13 점심 8000", "13일 커피 4500", "어제 택시 12000"
@@ -2706,8 +2706,12 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     return pool.some(e => e.amount === it.amount && e.type === it.type && (it.at && e.at ? Math.abs(Date.parse(e.at) - Date.parse(it.at)) <= 90000 : e.date === it.date && (e.memo || '') === (it.memo || '') && it.src === 'photo'));
   }
   (function cardDueFix() { try { if (state.cardFix1) return; let n = 0;
-    LEDGER().forEach(e => { if (e.type === 'spend' && /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/.test(e.memo || '')) { e.type = 'move'; e.card = true; delete e.group; delete e.cat; n++; } });
+    LEDGER().forEach(e => { if (e.type === 'spend' && /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '')) { e.type = 'move'; e.card = true; delete e.group; delete e.cat; n++; } });
     state.cardFix1 = true; save(); if (n) setTimeout(() => flash(`카드대금 출금 ${n}건을 지출에서 뺐어요`), 900); } catch (e) {} })();
+  (function cardDueFix2() { try { if (state.cardFix2) return; let n = 0; const re = /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/;
+    const ats = new Set((state.autoLog || []).filter(x => re.test(x.raw || '')).map(x => Date.parse(x.at)));
+    LEDGER().forEach(e => { if (e.type === 'spend' && (re.test(e.memo || '') || (e.at && [...ats].some(t => Math.abs(t - Date.parse(e.at)) < 120000) && /오픈뱅킹|대금|출금|^결제$/.test(e.memo || '')))) { e.type = 'move'; e.card = true; e.memo = '카드대금'; delete e.group; delete e.cat; n++; } });
+    state.cardFix2 = true; save(); if (n) setTimeout(() => flash(`카드대금 출금 ${n}건을 지출에서 뺐어요`), 1200); } catch (e) {} })();
   (function moimFix() { try { if (state.moimFix1) return; const lg = (state.autoLog || []).filter(x => x.n && /모임\s*통장|모임\s*회비/.test(x.raw || ''));
     const ats = new Set(lg.map(x => Date.parse(x.at))); let removed = 0;
     if (ats.size && state.ledger && Array.isArray(state.ledger.entries)) { const before = state.ledger.entries.length;
@@ -2728,7 +2732,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const moim = /모임\s*통장|모임\s*회비/.test(text);
     const items = parseQuick(text, date).filter(it => it.amount > 0 && !(moim && it.type === 'income')); // 모임통장 입금은 수입으로 안 잡음
     const xfer = /이체|송금|보냈|출금|입금/.test(text) && !/카드|승인|결제|일시불|할부/.test(text); if (xfer) items.forEach(it => it.xfer = true);
-    if (/카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/.test(text)) items.forEach(it => { if (it.type === 'spend') { toMove(it); it.memo = '카드대금'; it.card = true; } }); // 카드대금 출금은 이미 카드 결제로 잡혀서 지출 아님
+    if (/카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(text)) items.forEach(it => { if (it.type === 'spend') { toMove(it); it.memo = '카드대금'; it.card = true; } }); // 카드대금 출금은 이미 카드 결제로 잡혀서 지출 아님
     if (isSelfMove(text)) items.forEach(it => { if (it.type === 'spend' || it.type === 'income') toMove(it); });
     const method = methodGuess(text), fresh = [];
     items.forEach(it => { Object.assign(it, { at: it.date === date ? at : undefined, method, src }); if (!isDupAuto(it, LEDGER()) && !isDupAuto(it, fresh)) fresh.push(it); });
