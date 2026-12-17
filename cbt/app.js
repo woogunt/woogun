@@ -397,6 +397,51 @@ function renderNotes(){
   }).join("") + (ids.length>lim?`<button class="btn" type="button" id="noteMoreBtn">${ids.length-lim}개 더 보기</button>`:"");
 }
 
+
+/* ── 계산기 (eval 없이 직접 계산) ── */
+const calc = {expr:"", ans:0, done:false};
+function calcEval(src){
+  const t=[]; let i=0; src=src.replace(/Ans/g,"A").replace(/-/g,"−").replace(/\*/g,"×").replace(/\//g,"÷").replace(/\s+/g,"");
+  while(i<src.length){
+    const c=src[i];
+    if(/[0-9.]/.test(c)){ let j=i; while(j<src.length && /[0-9.]/.test(src[j])) j++; const v=src.slice(i,j); if((v.match(/\./g)||[]).length>1) throw 0; t.push({n:parseFloat(v)}); i=j; continue; }
+    if(src.startsWith("log",i)){ t.push({f:"log"}); i+=3; continue; }
+    if(src.startsWith("ln",i)){ t.push({f:"ln"}); i+=2; continue; }
+    if(c==="√"){ t.push({f:"sqrt"}); i++; continue; }
+    if(c==="π"){ t.push({n:Math.PI}); i++; continue; }
+    if(c==="e"){ t.push({n:Math.E}); i++; continue; }
+    if(c==="A"){ t.push({n:calc.ans}); i++; continue; }
+    if("+−×÷^()²%".includes(c)){ t.push({o:c}); i++; continue; }
+    throw 0;
+  }
+  let p=0; const pk=()=>t[p], nx=()=>t[p++];
+  const startsVal=x=>x && (x.n!==undefined || x.f || x.o==="(");
+  function expr(){ let v=term(); while(pk()&&(pk().o==="+"||pk().o==="−")){ const o=nx().o; const r=term(); v = o==="+"?v+r:v-r; } return v; }
+  function term(){ let v=unary(); for(;;){ const x=pk(); if(x&&(x.o==="×"||x.o==="÷")){ nx(); const r=unary(); v = x.o==="×"?v*r:v/r; } else if(startsVal(x)){ v*=unary(); } else break; } return v; }
+  function unary(){ if(pk()&&pk().o==="−"){ nx(); return -unary(); } if(pk()&&pk().o==="+"){ nx(); return unary(); } return power(); }
+  function power(){ let b=postfix(); if(pk()&&pk().o==="^"){ nx(); return Math.pow(b, unary()); } return b; }
+  function postfix(){ let v=primary(); while(pk()&&(pk().o==="²"||pk().o==="%")){ v = nx().o==="²"? v*v : v/100; } return v; }
+  function primary(){
+    const x=nx(); if(!x) throw 0;
+    if(x.n!==undefined) return x.n;
+    if(x.o==="("){ const v=expr(); if(pk()&&pk().o===")") nx(); return v; }
+    if(x.f){ const a=primary(); return x.f==="sqrt"?Math.sqrt(a):x.f==="log"?Math.log10(a):Math.log(a); }
+    throw 0;
+  }
+  const v=expr(); if(p<t.length) throw 0;
+  if(!isFinite(v)) throw 0; return v;
+}
+function calcFmt(v){ if(Math.abs(v)>=1e12||(Math.abs(v)<1e-6&&v!==0)) return v.toExponential(6).replace(/\.?0+e/,"e"); return String(parseFloat(v.toPrecision(10))); }
+function calcShow(res){ const typing = res===undefined; $("calcExpr").textContent = typing ? (calc.ans ? "Ans = "+calcFmt(calc.ans) : "") : (calc.expr||""); const r=$("calcRes"); r.classList.toggle("err", res==="err"); r.textContent = res==="err" ? "식이 올바르지 않아요" : typing ? (calc.expr || "0") : res; }
+function calcKey(k){
+  if(k==="AC"){ calc.expr=""; calc.done=false; calc.ans=0; return calcShow("0"); }
+  if(k==="DEL"){ if(calc.done){ calc.expr=""; calc.done=false; } else calc.expr = calc.expr.endsWith("Ans")?calc.expr.slice(0,-3):calc.expr.endsWith("log(")?calc.expr.slice(0,-4):calc.expr.endsWith("ln(")?calc.expr.slice(0,-3):calc.expr.slice(0,-1); return calcShow(); }
+  if(k==="="){ if(!calc.expr) return; try{ const v=calcEval(calc.expr); calc.ans=v; calc.done=true; return calcShow(calcFmt(v)); }catch(e){ return calcShow("err"); } }
+  if(calc.done){ calc.expr = "+−×÷^²%".includes(k[0]) || k==="×10^" ? "Ans" : ""; calc.done=false; }
+  calc.expr += k; calcShow();
+}
+function calcOpen(on){ $("calc").hidden=!on; $("calcFab").setAttribute("aria-label", on?"계산기 닫기":"계산기 열기"); if(on) calcShow(); }
+
 setInterval(()=>{
   if(quiz.type!=="mock" || quiz.done) return;
   const rem = quiz.end - Date.now();
@@ -406,6 +451,9 @@ setInterval(()=>{
 
 document.addEventListener("click", e=>{
   const t = e.target.closest("button"); if(!t || t.disabled) return;
+  if(t.id==="calcFab"){ calcOpen($("calc").hidden); return; }
+  if(t.id==="calcClose"){ calcOpen(false); return; }
+  if(t.dataset.k){ calcKey(t.dataset.k); return; }
   if(t.dataset.exam){ if(store.exam!==t.dataset.exam){ store.exam=t.dataset.exam; save(); renderExam(); start(); } }
   else if(t.dataset.round){ store.round=t.dataset.round; save(); renderExam(); start(); }
   else if(t.dataset.group){ store.group=t.dataset.group; save(); renderExam(); start(); }
@@ -452,6 +500,12 @@ document.addEventListener("click", e=>{
 });
 document.addEventListener("keydown", e=>{
   if(e.target.closest("input,textarea")) return;
+  if(!$("calc").hidden){
+    const m={"*":"×","/":"÷","-":"−","+":"+","^":"^","(":"(",")":")",".":".","%":"%","Enter":"=","=":"=","Backspace":"DEL","Escape":"close"};
+    const k = /^[0-9]$/.test(e.key) ? e.key : m[e.key];
+    if(k){ e.preventDefault(); k==="close" ? calcOpen(false) : calcKey(k); }
+    return;
+  }
   if(quiz.type==="mock"){
     if(quiz.done) return;
     if(["1","2","3","4"].includes(e.key)) mockPick(+e.key-1);

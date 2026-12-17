@@ -137,6 +137,22 @@ button:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
 #bkOut,#bkIn{display:flex;flex-direction:column;gap:8px}
 .qfig{display:block;max-width:min(100%,520px);height:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .note .qfig,.wronglist .qfig{max-width:min(100%,360px);margin:4px 0}
+.calc-fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;border-radius:50%;border:none;background:var(--accent);color:var(--accent-ink);font:700 1.5rem var(--f-num);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+.calc{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:41;width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px;display:flex;flex-direction:column;gap:8px}
+.calc[hidden]{display:none!important}
+.calc-head{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--muted)}
+.calc-head button{font:inherit;border:none;background:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:2px 6px}
+.calc-screen{background:var(--surface-2);border-radius:8px;padding:8px 10px;text-align:right;font-family:var(--f-num);min-height:64px;display:flex;flex-direction:column;justify-content:flex-end;word-break:break-all}
+.calc-expr{font-size:.95rem;color:var(--muted);min-height:1.3em}
+.calc-res{font-size:1.6rem;font-weight:600;color:var(--fg);font-variant-numeric:tabular-nums}
+.calc-res.err{font-size:1rem;color:var(--bad)}
+.calc-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.calc-keys button{font:600 1rem var(--f-num);padding:11px 0;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.calc-keys button.fn{background:var(--surface-2);font-size:.85rem}
+.calc-keys button.op{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.calc-keys button.eq{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.calc-keys button.clr{color:var(--bad)}
+.calc-keys button:active{transform:scale(.96)}
 details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-size:.95rem}
 .muted{color:var(--muted)}
 .stat{font-family:var(--f-num);font-variant-numeric:tabular-nums}
@@ -276,6 +292,20 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
 </main>
 
 
+<button class="calc-fab" id="calcFab" type="button" aria-label="계산기 열기" title="계산기">🖩</button>
+<div class="calc" id="calc" hidden role="dialog" aria-label="계산기">
+  <div class="calc-head"><span>공학용 계산기 · 결과는 Ans로 이어 쓰기</span><button type="button" id="calcClose" aria-label="계산기 닫기">✕</button></div>
+  <div class="calc-screen"><div class="calc-expr" id="calcExpr"></div><div class="calc-res" id="calcRes">0</div></div>
+  <div class="calc-keys">
+    <button type="button" class="fn" data-k="√(">√</button><button type="button" class="fn" data-k="^">xʸ</button><button type="button" class="fn" data-k="²">x²</button><button type="button" class="fn" data-k="log(">log</button><button type="button" class="fn" data-k="ln(">ln</button>
+    <button type="button" class="fn" data-k="π">π</button><button type="button" class="fn" data-k="e">e</button><button type="button" class="fn" data-k="(">(</button><button type="button" class="fn" data-k=")">)</button><button type="button" class="fn" data-k="Ans">Ans</button>
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="clr" data-k="DEL">⌫</button><button type="button" class="clr" data-k="AC">AC</button>
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="×">×</button><button type="button" class="op" data-k="÷">÷</button>
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="op" data-k="+">+</button><button type="button" class="op" data-k="−">−</button>
+    <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" class="fn" data-k="×10^">×10ˣ</button><button type="button" class="fn" data-k="%">%</button><button type="button" class="eq" data-k="=">=</button>
+  </div>
+</div>
+
 </div>
 <script>
 (async () => {
@@ -285,7 +315,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch(e){} }
   let enc;
-  try { enc = await (await fetch('data.enc?b=mxfq3daw')).json(); }
+  try { enc = await (await fetch('data.enc?b=mxr62c1o')).json(); }
   catch(e) { $('loading').textContent = '처음에는 인터넷에 연결된 상태로 한 번 열어 주세요. 그 뒤로는 데이터 없이도 열려요.'; return; }
   async function decryptWith(key){
     const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:u8(enc.iv)}, key, u8(enc.ct));
@@ -299,7 +329,7 @@ details summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-si
     window.__DATA = data;
     $('loading').hidden = true; $('lock').hidden = true; $('app').hidden = false;
     const v = $('ver'); if (v) v.textContent = data.version + ' 업데이트 · ';
-    const s = document.createElement('script'); s.src = 'app.js?b=mxfq3daw'; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = 'app.js?b=mxr62c1o'; document.body.appendChild(s);
   }
   let saved = null; try { saved = localStorage.getItem(KEY); } catch(e){}
   if (saved) {
