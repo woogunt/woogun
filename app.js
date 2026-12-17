@@ -278,7 +278,7 @@
   let artifactBackend = null; // claude.ai 링크(아티팩트)의 공유 저장소
   async function sync() {
     if (artifactBackend) return artifactBackend;
-    if (!syncMod) syncMod = await import("./sync.js?v=2026120907323"); // 버전 표시로 예전 저장본 대신 새 파일
+    if (!syncMod) syncMod = await import("./sync.js?v=2026121712074"); // 버전 표시로 예전 저장본 대신 새 파일
     await syncMod.init();
     return syncMod;
   }
@@ -1532,6 +1532,7 @@
             <div class="c2-week">${WD.map((w, i) => `<span class="${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</span>`).join("")}</div>
             <div class="c2-grid">${cells}</div>
           </div>
+          <button class="btn full ics-btn" data-action="cal-export">📲 ${m + 1}월 일정을 아이폰 캘린더에 넣기</button>
           <div class="day-head">
             <h3>${fmtLong(parse(sel))}</h3>
             <div class="day-btns">
@@ -1891,6 +1892,58 @@
     });
   }
 
+  // ---- 한 달 일정을 아이폰(기본 캘린더) 파일(.ics)로 ----
+  function monthEvents(y, m) {
+    const first = `${y}-${pad(m + 1)}-01`, last = `${y}-${pad(m + 1)}-${pad(new Date(y, m + 1, 0).getDate())}`;
+    const who = ui.calWho || {};
+    return state.events.filter((e) => e.date <= last && evEnd(e) >= first && who[ownerOf(e)] !== false)
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || ""));
+  }
+  function buildICS(list) {
+    const esc2 = (t) => String(t || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+    const dk = (k) => k.replace(/-/g, "");
+    const nextDay = (k) => { const d = parse(k); d.setDate(d.getDate() + 1); return dk(ymd(d)); };
+    const fold = (line) => { const out = []; let cur = ""; for (const ch of line) { if (new TextEncoder().encode(cur + ch).length > 73) { out.push(cur); cur = " " + ch; } else cur += ch; } out.push(cur); return out.join("\r\n"); };
+    const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//uridul//couple calendar//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "BEGIN:VTIMEZONE", "TZID:Asia/Seoul", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"];
+    for (const e of list) {
+      const o = ownerOf(e);
+      const who = o === "both" ? "" : `[${nameOf(o)}] `;
+      lines.push("BEGIN:VEVENT", `UID:${e.id}@uridul`, `DTSTAMP:${now}`, `SUMMARY:${esc2(who + e.title)}`);
+      if (e.time && /^\d\d:\d\d$/.test(e.time)) {
+        const [hh, mm] = e.time.split(":").map(Number);
+        const endH = Math.min(23, hh + 1), endM = hh + 1 > 23 ? 59 : mm;
+        lines.push(`DTSTART;TZID=Asia/Seoul:${dk(e.date)}T${pad(hh)}${pad(mm)}00`, `DTEND;TZID=Asia/Seoul:${dk(evEnd(e))}T${pad(endH)}${pad(endM)}00`);
+      } else {
+        lines.push(`DTSTART;VALUE=DATE:${dk(e.date)}`, `DTEND;VALUE=DATE:${nextDay(evEnd(e))}`);
+      }
+      if (e.memo) lines.push(`DESCRIPTION:${esc2(e.memo)}`);
+      lines.push("END:VEVENT");
+    }
+    lines.push("END:VCALENDAR");
+    return lines.map(fold).join("\r\n") + "\r\n";
+  }
+  async function exportMonthICS() {
+    const cm = ui.calMonth || today();
+    const y = cm.getFullYear(), m = cm.getMonth();
+    const list = monthEvents(y, m);
+    if (!list.length) { toast(`${m + 1}월에는 넣을 일정이 없어요.`); return; }
+    const hidden = state.events.length && Object.values(ui.calWho || {}).includes(false);
+    if (!(await ask(`${m + 1}월 일정 ${list.length}개를 아이폰 캘린더에 넣을까요?${hidden ? "\n(위에서 켜둔 사람의 일정만 넣어요)" : ""}\n\n다음 화면에서 '모두 추가'를 누르면 돼요. 같은 일정을 두 번 넣으면 두 번 들어가니 한 번만 해주세요.`, "넣기"))) return;
+    const name = `우리둘-${y}-${pad(m + 1)}.ics`;
+    const text = buildICS(list);
+    const blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    // 아이폰: 파일을 열면 캘린더의 '모두 추가' 화면이 바로 뜸 / 그 밖: 파일로 저장
+    if (!ios) a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
   function recordsPage(group, cats) {
     const cur = ui.recCat[group] || "all";
     const list = state.records.filter((r) => cats.some((c) => c.id === r.cat) && (cur === "all" || r.cat === cur));
@@ -2190,6 +2243,7 @@
       if (d.getMonth() !== ui.calMonth.getMonth() || d.getFullYear() !== ui.calMonth.getFullYear()) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
       renderPage();
     },
+    "cal-export": () => exportMonthICS(),
     "cal-move": (el) => { ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + +el.dataset.v, 1); renderPage(); },
     "cal-month": () => openForm({
       title: "달 선택",
