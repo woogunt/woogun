@@ -278,7 +278,7 @@
   let artifactBackend = null; // claude.ai 링크(아티팩트)의 공유 저장소
   async function sync() {
     if (artifactBackend) return artifactBackend;
-    if (!syncMod) syncMod = await import("./sync.js?v=2026121712074"); // 버전 표시로 예전 저장본 대신 새 파일
+    if (!syncMod) syncMod = await import("./sync.js?v=2026122201075"); // 버전 표시로 예전 저장본 대신 새 파일
     await syncMod.init();
     return syncMod;
   }
@@ -604,9 +604,11 @@
         inner = `<textarea name="${f.name}" rows="${f.rows || 5}" ${req} ${ph} ${ml}>${esc(v)}</textarea>`; break;
       case "seg":
         inner = `<input type="hidden" name="${f.name}" value="${esc(v)}" />
-          <div class="seg seg-input ${f.colored ? "seg-own" : ""} ${f.wrap ? "seg-wrap" : ""}" data-seg="${f.name}">${f.options.map((o) =>
-            `<button type="button" data-v="${esc(o.value)}" class="${f.colored ? "own-" + esc(o.value) : ""} ${o.value === v ? "on" : ""}">${esc(o.label)}</button>`).join("")}</div>`;
+          <div class="seg seg-input ${f.colored ? "seg-own" : ""} ${f.wrap ? "seg-wrap" : ""}" data-seg="${f.name}" ${f.multi ? "data-multi" : ""}>${f.options.map((o) =>
+            `<button type="button" data-v="${esc(o.value)}" class="${f.colored ? "own-" + esc(o.value) : ""} ${(f.multi ? String(v).split(",").includes(o.value) : o.value === v) ? "on" : ""}">${esc(o.label)}</button>`).join("")}</div>`;
         break;
+      case "note":
+        return `<p class="form-note">${esc(f.label)}</p>`;
       case "select":
         inner = `<select name="${f.name}">${f.options.map((o) =>
           `<option value="${esc(o.value)}" ${o.value === v ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`;
@@ -634,8 +636,9 @@
     const segBtn = e.target.closest("[data-seg] button");
     if (segBtn) {
       const seg = segBtn.parentElement;
-      $$("button", seg).forEach((b) => b.classList.toggle("on", b === segBtn));
-      $(`input[name="${seg.dataset.seg}"]`, $("#modalFields")).value = segBtn.dataset.v;
+      if (seg.hasAttribute("data-multi")) segBtn.classList.toggle("on");
+      else $$("button", seg).forEach((b) => b.classList.toggle("on", b === segBtn));
+      $(`input[name="${seg.dataset.seg}"]`, $("#modalFields")).value = $$("button.on", seg).map((b) => b.dataset.v).join(",");
       return;
     }
     const star = e.target.closest("[data-stars] button");
@@ -1895,8 +1898,7 @@
   // ---- 한 달 일정을 아이폰(기본 캘린더) 파일(.ics)로 ----
   function monthEvents(y, m) {
     const first = `${y}-${pad(m + 1)}-01`, last = `${y}-${pad(m + 1)}-${pad(new Date(y, m + 1, 0).getDate())}`;
-    const who = ui.calWho || {};
-    return state.events.filter((e) => e.date <= last && evEnd(e) >= first && who[ownerOf(e)] !== false)
+    return state.events.filter((e) => e.date <= last && evEnd(e) >= first)
       .sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || ""));
   }
   function buildICS(list) {
@@ -1924,23 +1926,38 @@
     lines.push("END:VCALENDAR");
     return lines.map(fold).join("\r\n") + "\r\n";
   }
-  async function exportMonthICS() {
+  function exportMonthICS() {
     const cm = ui.calMonth || today();
     const y = cm.getFullYear(), m = cm.getMonth();
-    const list = monthEvents(y, m);
-    if (!list.length) { toast(`${m + 1}월에는 넣을 일정이 없어요.`); return; }
-    const hidden = state.events.length && Object.values(ui.calWho || {}).includes(false);
-    if (!(await ask(`${m + 1}월 일정 ${list.length}개를 아이폰 캘린더에 넣을까요?${hidden ? "\n(위에서 켜둔 사람의 일정만 넣어요)" : ""}\n\n다음 화면에서 '모두 추가'를 누르면 돼요. 같은 일정을 두 번 넣으면 두 번 들어가니 한 번만 해주세요.`, "넣기"))) return;
-    const name = `우리둘-${y}-${pad(m + 1)}.ics`;
-    const text = buildICS(list);
+    const all = monthEvents(y, m);
+    if (!all.length) { toast(`${m + 1}월에는 넣을 일정이 없어요.`); return; }
+    const cnt = (k) => all.filter((e) => ownerOf(e) === k).length;
+    const opts = [role(), other(), "both"].map((k) => ({ value: k, label: `${k === "both" ? "우리" : nameOf(k)} ${cnt(k)}` }));
+    const def = [role(), "both"].filter((k) => cnt(k)).join(",") || opts.filter((o) => cnt(o.value)).map((o) => o.value).join(",");
+    openForm({
+      title: `${m + 1}월 일정을 아이폰 캘린더에`,
+      okText: "아이폰 캘린더에 넣기",
+      fields: [
+        { name: "who", label: "누구 일정을 넣을까요? (여러 개 고를 수 있어요)", type: "seg", multi: true, colored: true, value: def, options: opts },
+        { name: "_n", type: "note", label: "다음 화면에서 '모두 추가'를 누르면 돼요. 같은 일정을 두 번 넣으면 두 번 들어가니 한 번만 해주세요." },
+      ],
+      onSubmit(v) {
+        const pick = (v.who || "").split(",").filter(Boolean);
+        const list = all.filter((e) => pick.includes(ownerOf(e)));
+        if (!list.length) { toast("고른 사람의 일정이 없어요."); return; }
+        downloadICS(buildICS(list), `우리둘-${y}-${pad(m + 1)}.ics`);
+      },
+    });
+  }
+  function downloadICS(text, name) {
     const blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
+    const link = document.createElement("a");
+    link.href = url;
     // 아이폰: 파일을 열면 캘린더의 '모두 추가' 화면이 바로 뜸 / 그 밖: 파일로 저장
-    if (!ios) a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
+    if (!ios) link.download = name;
+    document.body.appendChild(link); link.click(); link.parentNode.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 

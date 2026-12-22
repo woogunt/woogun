@@ -596,3 +596,4 @@ body.reordering { cursor: grabbing; }
 .seg.seg-wrap { flex-wrap: wrap; }
 .seg.seg-wrap button { flex: 1 0 30%; }
 .ics-btn { margin: 12px 0 4px; background: rgba(255,255,255,.65); color: var(--text); font-weight: 700; }
+.form-note { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
