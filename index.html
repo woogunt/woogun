@@ -524,11 +524,11 @@ body { font-family: var(--font-body); letter-spacing: -0.01em; -webkit-font-smoo
 .tx-day { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 2px 6px; font-size: 0.88rem; color: var(--muted); font-weight: 500; }
 .tx-day:first-child { padding-top: 4px; }
 .sw { position: relative; overflow: hidden; border-radius: 16px; touch-action: pan-y; }
-.sw-act { position: absolute; inset: 0 0 0 auto; width: 148px; display: grid; grid-template-columns: 1fr 1fr; visibility: hidden; }
+.sw-act { position: absolute; inset: 0 0 0 auto; width: 216px; display: grid; grid-template-columns: 1fr 1fr 1fr; visibility: hidden; }
 .sw.show .sw-act, .sw.open .sw-act { visibility: visible; }
 .sw-act button { border: 0; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 1.15rem; font-weight: 700; }
 .sw-act button span { font-size: 0.78rem; }
-.sw-edit { background: #3373F0; } .sw-del { background: #E5484D; }
+.sw-edit { background: #3373F0; } .sw-del { background: #E5484D; } .sw-ex { background: #7B8794; }
 .tx { position: relative; z-index: 1; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 2px; background: var(--surface); border: 0; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .tx:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tx-ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 1.45rem; }
@@ -648,6 +648,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .tx.move .tx-a{color:var(--muted)}.tx.move .tx-w b{color:var(--muted)}
 .lg-row.move .lg-amt{color:var(--muted)}
 .qa-item.move b{color:var(--muted)}
+.lg-excl{display:flex;align-items:center;gap:8px;margin:10px 2px 2px;font-size:.88rem;font-weight:600}.lg-excl input{width:20px;height:20px;accent-color:var(--accent)}.lg-excl small{font-weight:400;opacity:.6;font-size:.74rem}
 </style>
 
 </head>
@@ -674,7 +675,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     </section>
     <section class="card">
       <div class="card-h"><b class="sec-big">거래 내역</b><button class="link" id="h-to-cal" type="button">달력으로 보기 ›</button></div>
-      <p class="note sw-hint">왼쪽으로 밀면 수정·삭제할 수 있어요</p>
+      <p class="note sw-hint">왼쪽으로 밀면 합계 제외·수정·삭제할 수 있어요</p>
       <div class="tx-list" id="h-recent"></div>
     </section>
   </div>
@@ -831,6 +832,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
             <button role="tab" id="lg-type-spend" data-lgtype="spend" type="button">지출</button>
             <button role="tab" id="lg-type-move" data-lgtype="move" type="button">내 통장 이체</button>
           </div>
+          <label class="lg-excl"><input type="checkbox" id="lg-excl"> 수입·지출 합계에 포함하지 않기 <small>기록만 보여요</small></label>
           <div class="sim-in">
             <label>날짜<input class="field" type="date" id="lg-date"></label>
             <label>금액<input class="field" id="lg-amount" inputmode="numeric" autocomplete="off" placeholder="0"></label>
@@ -1667,7 +1669,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     if (!$('lg-date').value || (!lgForm.editId && !$('lg-date').value.startsWith(lgMonthKey()))) $('lg-date').value = lgDefaultDate();
     const SP = L_SPEND();
     $('lg-group-box').hidden = lgForm.type !== 'spend';
-    $('lg-cat-box').hidden = lgForm.type === 'save' || lgForm.type === 'move';
+    $('lg-cat-box').hidden = lgForm.type === 'save' || lgForm.type === 'move'; $('lg-excl').parentNode.hidden = lgForm.type === 'move';
     $('lg-acc-box').hidden = lgForm.type !== 'save';
     const chips = (box, items, cur, onPick) => { const el = $(box); el.innerHTML = ''; items.forEach(([v, label]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', String(v === cur)); b.addEventListener('click', () => { onPick(v); renderLedger(); }); el.appendChild(b); }); };
     if (lgForm.type === 'spend') {
@@ -1728,7 +1730,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     });
     lgText = `${state.year}년 ${mi + 1}월 가계부\n· 수입 ${fmt(inc)}원\n· 저축 ${fmt(sav)}원\n· 지출 ${fmt(spend)}원 (고정비 ${fmt(fixed)} · 생활비 ${fmt(live)}${debt ? ' · 빚 ' + fmt(debt) : ''})\n· ${left < 0 ? '모자란 돈' : '남은 돈'} ${fmt(Math.abs(left))}원\n모은 돈 합계 ${fmt(total)}원 (목표의 ${Math.round(total / goal * 100)}%)`;
   }
-  function lgReset() { lgForm = { type: lgForm.type, group: lgForm.group, cat: lgForm.cat, account: lgForm.account, editId: null }; $('lg-amount').value = ''; $('lg-memo').value = ''; $('lg-date').value = lgDefaultDate(); }
+  function lgReset() { if ($('lg-excl')) $('lg-excl').checked = false; lgForm = { type: lgForm.type, group: lgForm.group, cat: lgForm.cat, account: lgForm.account, editId: null }; $('lg-amount').value = ''; $('lg-memo').value = ''; $('lg-date').value = lgDefaultDate(); }
   document.querySelectorAll('[data-lgtype]').forEach(b => b.addEventListener('click', () => {
     lgForm.type = b.dataset.lgtype;
     if (lgForm.type === 'income') lgForm.cat = '월급';
@@ -1751,6 +1753,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     else if (entry.type === 'income') entry.cat = lgForm.cat;
     else if (entry.type === 'save') entry.account = lgForm.account;
     const all = LEDGER(), old = all.find(x => x.id === entry.id), oldDate = old && old.date;
+    if ($('lg-excl').checked && entry.type !== 'move') { entry.excl = { type: entry.type, group: entry.group, cat: entry.cat, account: entry.account }; entry.type = 'move'; delete entry.group; delete entry.cat; delete entry.account; }
+    if (old) ['at', 'src', 'method', 'rid', 'auto', 'card', 'xfer'].forEach(k => { if (old[k] !== undefined && entry[k] === undefined) entry[k] = old[k]; }), entry.t = old.t || entry.t;
     if (old) Object.keys(old).forEach(k => delete old[k]), Object.assign(old, entry); else all.push(entry);
     // 월급이면 그 달 월급 칸도 맞춤 (수정 전 날짜도 다시 계산)
     lgSyncSalary(entry.date); if (oldDate && oldDate.slice(0, 7) !== date.slice(0, 7)) lgSyncSalary(oldDate);
@@ -2202,21 +2206,30 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       '월세·관리비': ['🏠', '#EAF2FF'], '통신비': ['📱', '#E9F6FB'], '보험': ['🛡️', '#EAF0FF'], '구독': ['📺', '#F1ECFF'], '교통': ['🚌', '#E7F6F1'], '학비': ['📚', '#FFF6E0'], '기타 고정비': ['📌', '#EEF1F5'],
       '대출 상환': ['🏦', '#EEF1F5'], '카드 할부': ['💳', '#EEF1F5'], '기타 상환': ['🏦', '#EEF1F5'], '월급': ['💰', '#E8F0FF'], '부수입': ['💵', '#E8F7EF'], '용돈': ['🪙', '#FFF6E0'], '기타 수입': ['✨', '#E8F0FF'] };
     if (e.type === 'save') return ['🐷', '#E8F7EF'];
+    if (e.type === 'move' && e.excl) return CAT_ICON(Object.assign({}, e, e.excl, { excl: null }));
     if (e.type === 'move') return e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '') ? ['💳', '#EEF1F5'] : ['🔁', '#EEF1F5'];
     return map[e.cat] || (e.type === 'income' ? ['💰', '#E8F0FF'] : ['💳', '#EEF1F5']);
   }
   function subLine(e) {
     const SP = L_SPEND(), parts = [];
     if (e.type === 'spend') parts.push(e.cat || (SP[e.group] || {}).name || '지출');
-    else if (e.type === 'income') parts.push(e.cat || '수입'); else if (e.type === 'move') parts.push((e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '') ? '카드대금 출금' : '내 통장 이체') + ' · 합계 제외'); else parts.push('저축');
+    else if (e.type === 'income') parts.push(e.cat || '수입'); else if (e.type === 'move' && e.excl) parts.push('합계 제외 · ' + (e.excl.cat || (e.excl.type === 'income' ? '수입' : e.excl.type === 'save' ? '저축' : '지출'))); else if (e.type === 'move') parts.push((e.card || /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '') ? '카드대금 출금' : '내 통장 이체') + ' · 합계 제외'); else parts.push('저축');
     if (e.method) parts.push(e.method); else if (e.auto) parts.push('자동 기록'); else if (e.src === 'photo') parts.push('사진');
     return parts.join(' · ');
   }
   function titleOf(e) { return e.memo || (e.type === 'save' ? lgAccName(e.account) : entryLabel(e)); }
   var openSwipe = null;
+  function toggleExcl(e) { // 지출/수입 합계에서 빼기 ↔ 다시 넣기 (원래 종류·분류는 기억해 둠)
+    const x = LEDGER().find(v => v.id === e.id) || e;
+    if (x.type !== 'move') { x.excl = { type: x.type, group: x.group, cat: x.cat, account: x.account }; x.type = 'move'; delete x.group; delete x.cat; delete x.account; flash('합계에서 뺐어요 · 기록은 그대로 보여요'); }
+    else { const o = x.excl || (/입금|전자금융|인터넷뱅킹|모바일뱅킹|스마트뱅킹|타행|대체/.test(x.memo || '') && !x.card ? { type: 'income', cat: '부수입' } : { type: 'spend', group: 'live', cat: '기타' });
+      x.type = o.type; if (o.group) x.group = o.group; if (o.cat) x.cat = o.cat; if (o.account) x.account = o.account; delete x.excl; delete x.card; flash(x.type === 'income' ? '수입 합계에 다시 넣었어요' : x.type === 'save' ? '저축에 다시 넣었어요' : '지출 합계에 다시 넣었어요'); }
+    if (x.cat === '월급' || (x.excl && x.excl.cat === '월급')) { lgSyncSalary(x.date); syncSalary(); renderMonths(); }
+    save(); renderResult();
+  }
   function txRow(e) {
     const wrap = document.createElement('div'); wrap.className = 'sw';
-    wrap.innerHTML = `<div class="sw-act"><button type="button" class="sw-edit">✎<span>수정</span></button><button type="button" class="sw-del">🗑<span>삭제</span></button></div>`;
+    wrap.innerHTML = `<div class="sw-act"><button type="button" class="sw-ex">${e.type === 'move' ? '＋' : '⊘'}<span>${e.type === 'move' ? '합계 포함' : '합계 제외'}</span></button><button type="button" class="sw-edit">✎<span>수정</span></button><button type="button" class="sw-del">🗑<span>삭제</span></button></div>`;
     const row = document.createElement('div'); row.className = 'tx ' + e.type; row.setAttribute('role', 'button'); row.tabIndex = 0;
     const [ic, bg] = CAT_ICON(e), sign = e.type === 'income' ? '+' : e.type === 'save' || e.type === 'move' ? '' : '−';
     row.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small></small></span><span class="tx-a">${sign}${fmt(e.amount)}원</span>`;
@@ -2224,7 +2237,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     row.querySelector('.tx-w small').textContent = subLine(e);
     wrap.appendChild(row);
     // 왼쪽으로 밀기
-    let x0 = 0, y0 = 0, dx = 0, drag = false, moved = false; const W = 148;
+    let x0 = 0, y0 = 0, dx = 0, drag = false, moved = false; const W = 216;
     const set = (v, anim) => { row.style.transition = anim ? 'transform .22s ease' : 'none'; row.style.transform = `translateX(${v}px)`; };
     const close = () => { set(0, true); wrap.classList.remove('open'); if (openSwipe === wrap) openSwipe = null; setTimeout(() => { if (!wrap.classList.contains('open')) wrap.classList.remove('show'); }, 240); };
     wrap._close = close;
@@ -2238,6 +2251,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       if (removed.type === 'income' && removed.cat === '월급') { lgSyncSalary(removed.date); syncSalary(); renderMonths(); }
       save(); renderResult(); flash('기록을 지웠어요'); };
     wrap.querySelector('.sw-del').addEventListener('click', del);
+    wrap.querySelector('.sw-ex').addEventListener('click', () => { close(); toggleExcl(e); });
     wrap.querySelector('.sw-edit').addEventListener('click', () => { close(); openEdit(e); });
     return wrap;
   }
@@ -2501,7 +2515,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     $('sheetAddT').textContent = '기록 추가'; setAddMode(addMode); openSheet('sheetAdd'); setTimeout(() => { if (addMode === 'quick') $('qa-text').focus(); }, 50);
   }
   function openEdit(e) {
-    lgForm = { type: e.type, group: e.group || 'live', cat: e.cat, account: e.account || null, editId: e.id };
+    const o = e.excl ? Object.assign({}, e, e.excl) : e; $('lg-excl').checked = !!e.excl;
+    lgForm = { type: o.type, group: o.group || 'live', cat: o.cat, account: o.account || null, editId: e.id };
     $('lg-date').value = e.date; $('lg-amount').value = fmt(e.amount); $('lg-memo').value = e.memo || '';
     $('sheetAddT').textContent = '기록 수정'; setAddMode('direct'); openSheet('sheetAdd');
   }
@@ -2705,18 +2720,18 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   function isDupAuto(it, pool) { // 같은 금액·같은 종류가 1분 30초 안에 또 오면 같은 결제로 봄 (카드 앱 + 토스 알림 겹침)
     return pool.some(e => e.amount === it.amount && e.type === it.type && (it.at && e.at ? Math.abs(Date.parse(e.at) - Date.parse(it.at)) <= 90000 : e.date === it.date && (e.memo || '') === (it.memo || '') && it.src === 'photo'));
   }
-  (function cardDueFix() { try { if (state.cardFix1) return; let n = 0;
-    LEDGER().forEach(e => { if (e.type === 'spend' && /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/.test(e.memo || '')) { e.type = 'move'; e.card = true; delete e.group; delete e.cat; n++; } });
-    state.cardFix1 = true; save(); if (n) setTimeout(() => flash(`카드대금 출금 ${n}건을 지출에서 뺐어요`), 900); } catch (e) {} })();
-  (function cardDueFix2() { try { if (state.cardFix2) return; let n = 0; const re = /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금|카드\s*출금|카드\s*자동\s*이체|카드\s*납부/;
-    const ats = new Set((state.autoLog || []).filter(x => re.test(x.raw || '')).map(x => Date.parse(x.at)));
-    LEDGER().forEach(e => { if (e.type === 'spend' && (re.test(e.memo || '') || (e.at && [...ats].some(t => Math.abs(t - Date.parse(e.at)) < 120000) && /오픈뱅킹|대금|출금|^결제$/.test(e.memo || '')))) { e.type = 'move'; e.card = true; e.memo = '카드대금'; delete e.group; delete e.cat; n++; } });
-    state.cardFix2 = true; save(); if (n) setTimeout(() => flash(`카드대금 출금 ${n}건을 지출에서 뺐어요`), 1200); } catch (e) {} })();
-  (function selfMoveFix3() { try { if (state.moveFix3) return; let n = 0;
-    LEDGER().forEach(e => { const m = (e.memo || '').trim();
-      if (e.type === 'spend' && /오픈\s*뱅킹|카드\s*(대금|출금)/.test(m)) { e.type = 'move'; e.card = /카드/.test(m + (e.method || '')); if (e.card) e.memo = '카드대금'; delete e.group; delete e.cat; n++; }
-      else if (e.type === 'income' && (/오픈\s*뱅킹/.test(m) || /^(전자금융|인터넷뱅킹|모바일뱅킹|스마트뱅킹|타행이체|대체)$/.test(m))) { e.type = 'move'; delete e.cat; n++; } });
-    state.moveFix3 = true; if (n) { save(); setTimeout(() => flash(`카드대금·내 통장 이체 ${n}건을 수입/지출에서 뺐어요`), 1500); } else save(); } catch (e) {} })();
+  // 예전 기록을 바꿨던 정리(카드대금·오픈뱅킹·전자금융)를 되돌림: 규칙은 그 뒤에 새로 적히는 기록에만 적용
+  (function undoOldFix() { try { if (state.undoFix1 || !(state.cardFix1 || state.cardFix2 || state.moveFix3)) { state.undoFix1 = true; return; }
+    const T1 = Date.parse('2026-12-15T03:41:12Z'), T2 = Date.parse('2026-12-17T01:01:05Z'), T3 = Date.parse('2026-12-17T01:02:04Z');
+    const CD1 = /카드\s*대금|카드\s*결제\s*대금|카드\s*값|카드\s*청구\s*금|결제\s*대금/, logs = state.autoLog || [];
+    const near = e => e.at ? logs.filter(x => Math.abs(Date.parse(x.at) - Date.parse(e.at)) < 120000).map(x => x.raw || '') : [], rawOf = e => near(e).join('\n');
+    let n = 0;
+    LEDGER().forEach(e => { if (e.type !== 'move' || e.excl) return; const t = e.t || 0, m = (e.memo || '').trim(), raw = rawOf(e); let back = null;
+      if (e.card) { if (t < T1 || (t < T2 && raw && !near(e).some(r => CD1.test(r)))) back = 'spend'; }
+      else if (t < T3 && (/오픈\s*뱅킹/.test(m) || /^(전자금융|인터넷뱅킹|모바일뱅킹|스마트뱅킹|타행이체|대체)$/.test(m))) back = /입금/.test(raw) || /^(전자금융|인터넷뱅킹|모바일뱅킹|스마트뱅킹|타행이체|대체)$/.test(m) ? 'income' : 'spend';
+      if (!back) return; e.type = back; delete e.card; n++;
+      if (back === 'spend') { e.group = 'live'; e.cat = '기타'; } else e.cat = '부수입'; });
+    state.undoFix1 = true; save(); if (n) setTimeout(() => flash(`예전 기록 ${n}건을 원래대로 돌려놨어요`), 1200); } catch (e) {} })();
   (function moimFix() { try { if (state.moimFix1) return; const lg = (state.autoLog || []).filter(x => x.n && /모임\s*통장|모임\s*회비/.test(x.raw || ''));
     const ats = new Set(lg.map(x => Date.parse(x.at))); let removed = 0;
     if (ats.size && state.ledger && Array.isArray(state.ledger.entries)) { const before = state.ledger.entries.length;
