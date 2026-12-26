@@ -142,7 +142,7 @@
 
   // ---- 내 기기 설정을 내 구글 계정에 백업 (Firebase 공유 모드) ----
   // 항목마다 "언제 바꿨는지"를 따로 기록해서, 바꾼 적 없는 기본값(예: 배경 없음)이 다른 폰의 설정을 덮어쓰지 않게
-  const PREF_KEYS = ["bg", "bgLum", "glass", "calPhotos", "lastSeen", "myRole"];
+  const PREF_KEYS = ["bg", "bgLum", "glass", "calPhotos", "lastSeen", "myRole", "icsSent"];
   if (!local.prefTimes) local.prefTimes = {};
   let prefsSnap = null, prefsTimer = null, prefsReady = false;
   const snapOf = () => { const o = {}; for (const k of PREF_KEYS) o[k] = JSON.stringify(local[k] === undefined ? null : local[k]); return o; };
@@ -278,7 +278,7 @@
   let artifactBackend = null; // claude.ai 링크(아티팩트)의 공유 저장소
   async function sync() {
     if (artifactBackend) return artifactBackend;
-    if (!syncMod) syncMod = await import("./sync.js?v=2026122201075"); // 버전 표시로 예전 저장본 대신 새 파일
+    if (!syncMod) syncMod = await import("./sync.js?v=2026122605146"); // 버전 표시로 예전 저장본 대신 새 파일
     await syncMod.init();
     return syncMod;
   }
@@ -1926,26 +1926,56 @@
     lines.push("END:VCALENDAR");
     return lines.map(fold).join("\r\n") + "\r\n";
   }
+  // 아이폰 캘린더에 이미 넣은 일정 기억: { 일정id: "제목|날짜|끝|시간" }
+  const icsSig = (e) => [String(e.title || "").trim(), e.date, evEnd(e), e.time || ""].join("|");
+  // 같은 날, 같은 시간, 같은 이름의 일정 (둘이 같은 일정을 각자 적은 경우)
+  const sameKey = (e) => [String(e.title || "").replace(/\s+/g, "").toLowerCase(), e.date, evEnd(e), e.time || ""].join("|");
   function exportMonthICS() {
     const cm = ui.calMonth || today();
     const y = cm.getFullYear(), m = cm.getMonth();
+    const sent = local.icsSent || {};
     const all = monthEvents(y, m);
     if (!all.length) { toast(`${m + 1}월에는 넣을 일정이 없어요.`); return; }
-    const cnt = (k) => all.filter((e) => ownerOf(e) === k).length;
+    const isSent = (e) => sent[e.id] === icsSig(e);
+    const fresh = all.filter((e) => !isSent(e));
+    const done = all.length - fresh.length;
+    const cnt = (k) => fresh.filter((e) => ownerOf(e) === k).length;
     const opts = [role(), other(), "both"].map((k) => ({ value: k, label: `${k === "both" ? "우리" : nameOf(k)} ${cnt(k)}` }));
-    const def = [role(), "both"].filter((k) => cnt(k)).join(",") || opts.filter((o) => cnt(o.value)).map((o) => o.value).join(",");
+    const def = [role(), "both"].filter((k) => cnt(k)).join(",") || opts.filter((o) => cnt(o.value)).map((o) => o.value).join(",") || [role(), "both"].join(",");
+    const fields = [
+      { name: "who", label: "누구 일정을 넣을까요? (여러 개 고를 수 있어요)", type: "seg", multi: true, colored: true, value: def, options: opts },
+    ];
+    if (done) fields.push(
+      { name: "again", label: `이미 넣은 일정 ${done}개`, type: "seg", value: "skip", options: [{ value: "skip", label: "빼고 넣기" }, { value: "all", label: "다시 넣기" }] },
+    );
+    fields.push({ name: "_n", type: "note", label: done
+      ? "이미 아이폰 캘린더에 넣은 일정은 빼고, 새로 생기거나 바뀐 일정만 넣어요. 아이폰에서 지웠다면 '다시 넣기'를 골라주세요."
+      : "다음 화면에서 '모두 추가'를 누르면 돼요. 이미 넣은 일정은 다음부터 자동으로 빼요." });
     openForm({
       title: `${m + 1}월 일정을 아이폰 캘린더에`,
       okText: "아이폰 캘린더에 넣기",
-      fields: [
-        { name: "who", label: "누구 일정을 넣을까요? (여러 개 고를 수 있어요)", type: "seg", multi: true, colored: true, value: def, options: opts },
-        { name: "_n", type: "note", label: "다음 화면에서 '모두 추가'를 누르면 돼요. 같은 일정을 두 번 넣으면 두 번 들어가니 한 번만 해주세요." },
-      ],
+      fields,
       onSubmit(v) {
         const pick = (v.who || "").split(",").filter(Boolean);
-        const list = all.filter((e) => pick.includes(ownerOf(e)));
-        if (!list.length) { toast("고른 사람의 일정이 없어요."); return; }
+        const pool = v.again === "all" ? all : fresh;
+        // 이번에 넣을 것 중 똑같은 일정이 여러 개면 하나만
+        const seen = new Set(), skipDup = [];
+        const list = [];
+        for (const e of pool.filter((x) => pick.includes(ownerOf(x)))) {
+          const k = sameKey(e);
+          if (seen.has(k)) { skipDup.push(e); continue; }
+          seen.add(k); list.push(e);
+        }
+        if (!list.length) { toast(done && v.again !== "all" ? "새로 넣을 일정이 없어요. 모두 이미 넣었어요." : "고른 사람의 일정이 없어요."); return; }
         downloadICS(buildICS(list), `우리둘-${y}-${pad(m + 1)}.ics`);
+        const next = { ...sent };
+        for (const e of [...list, ...skipDup]) next[e.id] = icsSig(e);
+        // 지워진 일정 기록은 정리
+        const ids = new Set(state.events.map((e) => e.id));
+        for (const id of Object.keys(next)) if (!ids.has(id)) delete next[id];
+        local.icsSent = next; saveLocal();
+        const skipped = (v.again === "all" ? 0 : done) + skipDup.length;
+        if (skipped) toast(`겹치는 일정 ${skipped}개는 빼고 ${list.length}개를 넣어요`);
       },
     });
   }
