@@ -664,6 +664,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .wk-al{background:var(--surface);border-radius:18px;padding:14px;display:grid;gap:10px;box-shadow:inset 0 0 0 1px var(--line)}
 .wk-al-row{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.wk-al-row span:first-child{display:flex;flex-direction:column}.wk-al-row small{font-size:.72rem;color:var(--muted)}.wk-al-amt{font-weight:800;font-variant-numeric:tabular-nums}.wk-al-row .del{width:28px;height:28px;opacity:.55}.wk-al-row .del.armed{width:auto;opacity:1;color:var(--warn);font-size:.72rem;font-weight:700}
 .wk-al-in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}.wk-seg{flex:1 1 130px;margin:0}.wk-al .btn{flex:1 1 80px}
+.tx-ic.has-logo{overflow:hidden;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}.tx-logo{width:62%;height:62%;object-fit:contain;border-radius:6px}
 </style>
 
 </head>
@@ -2267,6 +2268,120 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     return parts.join(' · ');
   }
   function titleOf(e) { return e.memo || (e.type === 'save' ? lgAccName(e.account) : entryLabel(e)); }
+  const LOGOS = [
+    [/쿠팡\s*이츠|coupang\s*eats/i, 'coupangeats.com'],
+    [/쿠팡|coupang/i, 'coupang.com'],
+    [/배민|배달의\s*민족|우아한형제들/i, 'baemin.com'],
+    [/요기요/i, 'yogiyo.co.kr'],
+    [/땡겨요/i, 'ddangyo.com'],
+    [/네이버|naver|스마트스토어/i, 'naver.com'],
+    [/카카오\s*T|카카오모빌리티/i, 'kakaomobility.com'],
+    [/카카오|kakao/i, 'kakaocorp.com'],
+    [/토스(?!트)|toss/i, 'toss.im'],
+    [/스타벅스|starbucks/i, 'starbucks.co.kr'],
+    [/이디야/i, 'ediya.com'],
+    [/메가\s*(엠지씨|MGC)?\s*커피|메가커피/i, 'mega-mgccoffee.com'],
+    [/컴포즈/i, 'composecoffee.com'],
+    [/투썸/i, 'twosome.co.kr'],
+    [/빽다방/i, 'paikdabang.com'],
+    [/폴바셋/i, 'baristapaul.com'],
+    [/할리스/i, 'hollys.co.kr'],
+    [/커피빈/i, 'coffeebeankorea.com'],
+    [/KFC/i, 'kfckorea.com'],
+    [/맥도날드|mcdonald/i, 'mcdonalds.co.kr'],
+    [/버거킹|burger\s*king/i, 'burgerking.co.kr'],
+    [/롯데리아/i, 'lotteeatz.com'],
+    [/맘스터치/i, 'momstouch.co.kr'],
+    [/서브웨이|subway/i, 'subway.co.kr'],
+    [/노브랜드\s*버거/i, 'nobrandburger.co.kr'],
+    [/교촌/i, 'kyochon.com'],
+    [/BHC|비에이치씨/i, 'bhc.co.kr'],
+    [/BBQ|비비큐/i, 'bbq.co.kr'],
+    [/굽네/i, 'goobne.co.kr'],
+    [/도미노/i, 'dominos.co.kr'],
+    [/피자헛/i, 'pizzahut.co.kr'],
+    [/파파존스/i, 'pji.co.kr'],
+    [/파리바게|파리크라상/i, 'paris.co.kr'],
+    [/뚜레쥬르/i, 'tlj.co.kr'],
+    [/배스킨|베스킨|baskin/i, 'baskinrobbins.co.kr'],
+    [/던킨/i, 'dunkindonuts.co.kr'],
+    [/GS\s*25|지에스25/i, 'gs25.gsretail.com'],
+    [/GS\s*더\s*프레시|GS수퍼/i, 'gsthefresh.gsretail.com'],
+    [/(^|[^A-Za-z])CU([^A-Za-z]|$)|씨유|BGF/i, 'cu.bgfretail.com'],
+    [/세븐\s*일레븐|7-?eleven/i, '7-eleven.co.kr'],
+    [/이마트\s*24|emart24/i, 'emart24.co.kr'],
+    [/이마트|emart/i, 'emart.com'],
+    [/홈플러스/i, 'homeplus.co.kr'],
+    [/롯데마트/i, 'lottemart.com'],
+    [/코스트코|costco/i, 'costco.co.kr'],
+    [/트레이더스/i, 'traders.ssg.com'],
+    [/다이소/i, 'daiso.co.kr'],
+    [/올리브\s*영/i, 'oliveyoung.co.kr'],
+    [/무신사/i, 'musinsa.com'],
+    [/11번가/i, '11st.co.kr'],
+    [/G마켓|지마켓|gmarket/i, 'gmarket.co.kr'],
+    [/옥션/i, 'auction.co.kr'],
+    [/SSG|쓱/i, 'ssg.com'],
+    [/컬리|kurly/i, 'kurly.com'],
+    [/알리익스프레스|aliexpress|알리페이/i, 'aliexpress.com'],
+    [/테무|temu/i, 'temu.com'],
+    [/지그재그/i, 'zigzag.kr'],
+    [/에이블리/i, 'a-bly.com'],
+    [/29CM/i, '29cm.co.kr'],
+    [/오늘의\s*집/i, 'ohou.se'],
+    [/당근\s*(마켓|페이)/i, 'daangn.com'],
+    [/번개장터/i, 'bunjang.co.kr'],
+    [/이케아|ikea/i, 'ikea.com'],
+    [/하이마트/i, 'e-himart.co.kr'],
+    [/유니클로|uniqlo/i, 'uniqlo.com'],
+    [/나이키|nike/i, 'nike.com'],
+    [/아디다스|adidas/i, 'adidas.co.kr'],
+    [/넷플릭스|netflix/i, 'netflix.com'],
+    [/유튜브|youtube/i, 'youtube.com'],
+    [/쿠팡플레이/i, 'coupangplay.com'],
+    [/티빙|tving/i, 'tving.com'],
+    [/웨이브|wavve/i, 'wavve.com'],
+    [/디즈니|disney/i, 'disneyplus.com'],
+    [/스포티파이|spotify/i, 'spotify.com'],
+    [/멜론|melon/i, 'melon.com'],
+    [/apple|애플\s*(스토어|뮤직|원|케어)|아이클라우드|icloud|앱스토어/i, 'apple.com'],
+    [/구글|google/i, 'google.com'],
+    [/OpenAI|ChatGPT/i, 'openai.com'],
+    [/Claude|Anthropic/i, 'claude.ai'],
+    [/CGV/i, 'cgv.co.kr'],
+    [/메가박스/i, 'megabox.co.kr'],
+    [/롯데시네마/i, 'lottecinema.co.kr'],
+    [/교보문고/i, 'kyobobook.co.kr'],
+    [/예스24/i, 'yes24.com'],
+    [/알라딘/i, 'aladin.co.kr'],
+    [/야놀자/i, 'yanolja.com'],
+    [/여기어때/i, 'goodchoice.kr'],
+    [/에어비앤비|airbnb/i, 'airbnb.co.kr'],
+    [/대한항공/i, 'koreanair.com'],
+    [/아시아나/i, 'flyasiana.com'],
+    [/코레일|KTX/i, 'letskorail.com'],
+    [/SRT|에스알/i, 'srail.kr'],
+    [/티머니/i, 'tmoney.co.kr'],
+    [/쏘카/i, 'socar.kr'],
+    [/GS칼텍스/i, 'gscaltex.com'],
+    [/S-?OIL|에쓰오일/i, 's-oil.com'],
+    [/현대오일뱅크/i, 'oilbank.co.kr'],
+    [/SK\s*에너지/i, 'skenergy.com'],
+    [/SKT|SK텔레콤/i, 'sktelecom.com'],
+    [/(^|[^A-Za-z])KT([^A-Za-z]|$)/i, 'kt.com'],
+    [/LG\s*U\+|유플러스/i, 'lguplus.com'],
+    [/한국전력|한전/i, 'kepco.co.kr'],
+    [/KB\s*국민|국민\s*(은행|카드)|KB\s*(은행|카드|pay|페이)/i, 'kbstar.com'],
+    [/신한\s*(은행|카드|SOL|쏠)/i, 'shinhan.com'],
+    [/삼성카드/i, 'samsungcard.com'],
+    [/현대카드/i, 'hyundaicard.com'],
+    [/하나\s*(은행|카드|머니)/i, 'hanabank.com'],
+    [/우리\s*(은행|카드)/i, 'wooribank.com'],
+    [/농협|NH\s*(농협|은행|카드|pay)/i, 'nonghyup.com']];
+  function logoDomain(e) { if (e.type === 'save') return ''; const t = (e.memo || '') + ' ' + (e.type === 'spend' ? '' : ''); if (!t.trim()) return ''; const hit = LOGOS.find(([re]) => re.test(t)); return hit ? hit[1] : ''; }
+  function logoURL(d) { return 'https://www.google.com/s2/favicons?domain=' + d + '&sz=128'; }
+  function setLogo(el, e, bg) { const d = logoDomain(e); if (!d) return; const img = new Image(); img.alt = ''; img.className = 'tx-logo'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.addEventListener('load', () => { if (img.naturalWidth < 20) return; el.textContent = ''; el.appendChild(img); el.classList.add('has-logo'); el.style.background = '#fff'; }); img.src = logoURL(d); }
   var openSwipe = null;
   function toggleExcl(e) { // 지출/수입 합계에서 빼기 ↔ 다시 넣기 (원래 종류·분류는 기억해 둠)
     const x = LEDGER().find(v => v.id === e.id) || e;
@@ -2282,6 +2397,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const row = document.createElement('div'); row.className = 'tx ' + e.type; row.setAttribute('role', 'button'); row.tabIndex = 0;
     const [ic, bg] = CAT_ICON(e), sign = e.type === 'income' ? '+' : e.type === 'save' || e.type === 'move' ? '' : '−';
     row.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small></small></span><span class="tx-a">${sign}${fmt(e.amount)}원</span>`;
+    setLogo(row.querySelector('.tx-ic'), e, bg);
     row.querySelector('.tx-w b').textContent = titleOf(e);
     row.querySelector('.tx-w small').textContent = subLine(e);
     wrap.appendChild(row);
