@@ -661,6 +661,9 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .wk-step{display:grid;grid-template-columns:1fr 40px 76px 40px;align-items:center;gap:6px;font-size:.9rem}.wk-step b{text-align:center;font-variant-numeric:tabular-nums}.wk-step button{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:1.1rem;font-weight:700}
 .wk-set summary{cursor:pointer;font-weight:700;padding:6px 0}.wk-set .note{font-size:.75rem}
+.wk-al{background:var(--surface);border-radius:18px;padding:14px;display:grid;gap:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.wk-al-row{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.wk-al-row span:first-child{display:flex;flex-direction:column}.wk-al-row small{font-size:.72rem;color:var(--muted)}.wk-al-amt{font-weight:800;font-variant-numeric:tabular-nums}.wk-al-row .del{width:28px;height:28px;opacity:.55}.wk-al-row .del.armed{width:auto;opacity:1;color:var(--warn);font-size:.72rem;font-weight:700}
+.wk-al-in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}.wk-seg{flex:1 1 130px;margin:0}.wk-al .btn{flex:1 1 80px}
 </style>
 
 </head>
@@ -1018,6 +1021,15 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     <div class="wk-grid" id="wk-grid"></div>
     <p class="wk-leg"><i class="b-ot"></i>연장 <i class="b-hd"></i>특근 <i class="b-nt"></i>야간 <i class="b-off"></i>결근·연차 · 날짜를 눌러 적어요</p>
     <section class="wk-ed" id="wk-ed"></section>
+    <section class="wk-al">
+      <div class="card-h"><b>수당</b><span class="note">매달 받는 것 · 이 달만 받는 것</span></div>
+      <div id="wk-al-list"></div>
+      <div class="wk-quick" id="wk-al-pre"></div>
+      <div class="wk-al-in"><input class="field" id="wk-al-name" placeholder="수당 이름 (예: 식대)" style="text-align:left"><input class="field" id="wk-al-amt" inputmode="numeric" placeholder="금액"></div>
+      <div class="wk-quick"><div class="seg seg2 wk-seg" id="wk-al-when"><button type="button" role="tab" data-v="m" aria-selected="true">매달</button><button type="button" role="tab" data-v="o" aria-selected="false">이 달만</button></div>
+        <div class="seg seg2 wk-seg" id="wk-al-tax"><button type="button" role="tab" data-v="t" aria-selected="true">과세</button><button type="button" role="tab" data-v="n" aria-selected="false">비과세</button></div>
+        <button class="btn" type="button" id="wk-al-add">추가</button></div>
+    </section>
     <details class="wk-set"><summary>시급·기본 시간 설정</summary>
       <div class="sim-in">
         <label>시급 (비우면 그 해 최저시급)<input class="field" id="wk-hourly" inputmode="numeric" placeholder="최저시급"></label>
@@ -3068,7 +3080,10 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     Object.entries(w.days).forEach(([d, v]) => { if (!d.startsWith(key)) return; r.days++; r.ot += v.ot || 0; r.nt += v.nt || 0; if (v.hd) { r.hd += v.hd; r.hd8 = (r.hd8 || 0) + Math.max(0, v.hd - 8); } if (v.off === '결근') r.absent++; if (v.off === '연차') r.leave++; });
     r.hd8 = r.hd8 || 0; r.hourly = h;
     r.otPay = Math.round(r.ot * h * w.otR); r.hdPay = Math.round(((r.hd - r.hd8) * w.hdR + r.hd8 * w.hd8R) * h); r.ntPay = Math.round(r.nt * h * w.ntR); r.absPay = Math.round(r.absent * h * 8);
-    r.base = h * w.hrs; r.gross = Math.max(0, r.base + r.otPay + r.hdPay + r.ntPay - r.absPay); r.net = r.gross ? deductions(r.gross).net : 0; return r; }
+    r.base = h * w.hrs; r.allow = wkAllowOf(y, m); r.alPay = r.allow.reduce((a, x) => a + x.amt, 0); r.nontax = r.allow.filter(x => x.nt).reduce((a, x) => a + x.amt, 0);
+    r.gross = Math.max(0, r.base + r.otPay + r.hdPay + r.ntPay - r.absPay + r.alPay); r.net = r.gross ? wkNet(r.gross, r.nontax) : 0; return r; }
+  function wkAllowOf(y, m) { const w = WORK(), k = `${y}-${pad2(m + 1)}`; return (w.allow || []).filter(a => !a.from || a.from <= k).map(a => Object.assign({ fixed: true }, a)).concat((w.once || {})[k] || []); }
+  function wkNet(gross, nontax) { const keep = state.tax.nontax; state.tax.nontax = nontax; try { return deductions(gross).net; } finally { state.tax.nontax = keep; } } // 비과세는 비과세로 표시한 수당만
   function hrs(n) { return (Math.round(n * 10) / 10) + '시간'; }
   function renderWork() {
     const w = WORK(), y = wkY, m = wkM, r = wkCalc(y, m), py = m + Number(w.payR) > 11 ? y + 1 : y, pm = (m + Number(w.payR)) % 12, pd = payDayOf(py, pm);
@@ -3076,7 +3091,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const row = (l, h, v, cls) => `<div class="wk-r ${cls || ''}"><span>${l}${h ? ` <small>${h}</small>` : ''}</span><b>${v}</b></div>`;
     $('wk-sum').innerHTML = `<span class="label">예상 월급 (세후)</span><div class="wk-big">${fmt(r.net)}원</div>
       <span class="note">세전 ${fmt(r.gross)}원 · ${pm + 1}월 ${pd.d}일 받을 예정</span>
-      <div class="wk-rows">${row('기본급', `${fmt(r.hourly)}원 × ${w.hrs}시간`, fmt(r.base) + '원')}${row('연장', r.ot ? hrs(r.ot) : '', r.otPay ? '+' + fmt(r.otPay) + '원' : '-', r.otPay ? 'plus' : '')}${row('특근', r.hd ? hrs(r.hd) : '', r.hdPay ? '+' + fmt(r.hdPay) + '원' : '-', r.hdPay ? 'plus' : '')}${row('야간 가산', r.nt ? hrs(r.nt) : '', r.ntPay ? '+' + fmt(r.ntPay) + '원' : '-', r.ntPay ? 'plus' : '')}${r.absent ? row('결근', r.absent + '일', '−' + fmt(r.absPay) + '원', 'minus') : ''}${r.leave ? row('연차', r.leave + '일', '유급', '') : ''}</div>
+      <div class="wk-rows">${row('기본급', `${fmt(r.hourly)}원 × ${w.hrs}시간`, fmt(r.base) + '원')}${row('연장', r.ot ? hrs(r.ot) : '', r.otPay ? '+' + fmt(r.otPay) + '원' : '-', r.otPay ? 'plus' : '')}${row('특근', r.hd ? hrs(r.hd) : '', r.hdPay ? '+' + fmt(r.hdPay) + '원' : '-', r.hdPay ? 'plus' : '')}${row('야간 가산', r.nt ? hrs(r.nt) : '', r.ntPay ? '+' + fmt(r.ntPay) + '원' : '-', r.ntPay ? 'plus' : '')}${r.allow.map(a => row(a.name, (a.fixed ? '매달' : '이 달만') + (a.nt ? ' · 비과세' : ''), '+' + fmt(a.amt) + '원', 'plus')).join('')}${r.absent ? row('결근', r.absent + '일', '−' + fmt(r.absPay) + '원', 'minus') : ''}${r.leave ? row('연차', r.leave + '일', '유급', '') : ''}</div>
       <span class="note">시급 ${fmt(r.hourly)}원${w.hourly > 0 ? '' : ` (${y}년 최저시급)`} 기준 · 대략적인 금액이에요</span>`;
     const g = $('wk-grid'); g.innerHTML = ''; const first = new Date(y, m, 1).getDay(), n = daysIn(y, m), today = todayStr();
     for (let i = 0; i < first; i++) g.insertAdjacentHTML('beforeend', '<span></span>');
@@ -3084,7 +3099,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       b.className = 'wk-c' + (isOff(y, m, d) ? ' off' : '') + (ds === today ? ' today' : '') + (ds === wkSel ? ' sel' : '');
       b.innerHTML = `<span class="wk-d">${d}</span><span class="wk-bs">${v.ot ? `<i class="b-ot">연${v.ot}</i>` : ''}${v.hd ? `<i class="b-hd">특${v.hd}</i>` : ''}${v.nt ? `<i class="b-nt">야${v.nt}</i>` : ''}${v.off ? `<i class="b-off">${v.off === '결근' ? '결근' : '연차'}</i>` : ''}</span>`;
       b.addEventListener('click', () => { wkSel = ds; renderWork(); }); g.appendChild(b); }
-    renderWorkEd();
+    renderWorkEd(); renderWorkAllow(r);
     const set = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
     set('wk-base', w.hrs); set('wk-hourly', w.hourly ? fmt(w.hourly) : ''); set('wk-ot', w.otR); set('wk-hd', w.hdR); set('wk-hd8', w.hd8R); set('wk-nt', w.ntR); $('wk-pay').value = String(w.payR);
     const cur = wkCalc(new Date().getFullYear(), new Date().getMonth()); $('m-work-sub').textContent = `이번 달 예상 ${fmt(cur.net)}원 (연장 ${hrs(cur.ot)} · 특근 ${hrs(cur.hd)})`;
@@ -3104,6 +3119,30 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   }
   function wkSet(k, val) { const w = WORK(), v = w.days[wkSel] = Object.assign({}, w.days[wkSel]); if (val) v[k] = val; else delete v[k];
     if (!Object.keys(v).length) delete w.days[wkSel]; save(); renderWork(); }
+
+  var wkAlWhen = 'm', wkAlTax = 't';
+  function renderWorkAllow(r) {
+    const w = WORK(), k = `${wkY}-${pad2(wkM + 1)}`, box = $('wk-al-list'); box.innerHTML = '';
+    if (!r.allow.length) box.innerHTML = '<p class="note" style="margin:0">아직 수당이 없어요. 아래 버튼을 누르거나 직접 적어 주세요.</p>';
+    r.allow.forEach(a => { const el = document.createElement('div'); el.className = 'wk-al-row';
+      el.innerHTML = `<span><b></b><small>${a.fixed ? '매달' : `${wkM + 1}월만`}${a.nt ? ' · 비과세' : ''}</small></span><span class="wk-al-amt">${fmt(a.amt)}원</span><button class="del" type="button" aria-label="삭제">×</button>`;
+      el.querySelector('b').textContent = a.name; let armed = false; const del = el.querySelector('.del');
+      del.addEventListener('click', () => { if (!armed) { armed = true; del.textContent = '삭제'; del.classList.add('armed'); setTimeout(() => { armed = false; del.textContent = '×'; del.classList.remove('armed'); }, 2500); return; }
+        if (a.fixed) w.allow = (w.allow || []).filter(x => x.id !== a.id); else { w.once[k] = (w.once[k] || []).filter(x => x.id !== a.id); if (!w.once[k].length) delete w.once[k]; }
+        save(); renderWork(); });
+      box.appendChild(el); });
+    const pre = $('wk-al-pre'); if (!pre.childElementCount) [['식대', 200000, 'm', 'n'], ['교통비', 0, 'm', 't'], ['직책수당', 0, 'm', 't'], ['자격수당', 0, 'm', 't'], ['성과금', 0, 'o', 't'], ['상여금', 0, 'o', 't']].forEach(([n, amt, wh, tx]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; b.addEventListener('click', () => { $('wk-al-name').value = n; if (amt) $('wk-al-amt').value = fmt(amt); wkAlWhen = wh; wkAlTax = tx; wkAlSeg(); $('wk-al-amt').focus(); }); pre.appendChild(b); });
+    wkAlSeg();
+  }
+  function wkAlSeg() { $('wk-al-when').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === wkAlWhen))); $('wk-al-tax').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === wkAlTax))); }
+  $('wk-al-when').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { wkAlWhen = b.dataset.v; wkAlSeg(); }));
+  $('wk-al-tax').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { wkAlTax = b.dataset.v; wkAlSeg(); }));
+  $('wk-al-amt').addEventListener('input', e => { const v = parseNum(e.target.value); e.target.value = v ? fmt(v) : ''; });
+  $('wk-al-add').addEventListener('click', () => { const name = $('wk-al-name').value.trim(), amt = parseNum($('wk-al-amt').value); if (!name || !amt) { flash('수당 이름과 금액을 적어 주세요'); return; }
+    const w = WORK(), k = `${wkY}-${pad2(wkM + 1)}`, a = { id: newId(), name, amt, nt: wkAlTax === 'n' };
+    if (wkAlWhen === 'm') { a.from = k; (w.allow = w.allow || []).push(a); } else { w.once = w.once || {}; (w.once[k] = w.once[k] || []).push(a); }
+    $('wk-al-name').value = ''; $('wk-al-amt').value = ''; wkAlWhen = 'm'; wkAlTax = 't'; save(); renderWork(); flash(`${name} ${fmt(amt)}원을 넣었어요`); });
   function openWork() { const n = new Date(); wkY = n.getFullYear(); wkM = n.getMonth(); wkSel = todayStr(); WORK(); renderWork(); openSheet('sheetWork'); }
   $('m-work').addEventListener('click', openWork);
   $('wk-prev').addEventListener('click', () => { if (--wkM < 0) { wkM = 11; wkY--; } renderWork(); });
