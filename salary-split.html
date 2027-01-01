@@ -827,6 +827,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
           <div class="stack" style="gap:6px" id="lg-cat-box"><span class="label" id="lg-cat-label">항목</span><div class="sim-picks" id="lg-cats"></div></div>
           <label class="set-field" id="lg-acc-box"><span>어느 계좌에 넣었나요</span><select id="lg-account"></select><small class="note" style="margin:0">계좌는 ‘1억 시뮬’ 탭의 ‘내 계좌’에서 추가·이름 변경할 수 있어요.</small></label>
           <label class="set-field"><span>메모 (선택)</span><input class="field" id="lg-memo" maxlength="40" autocomplete="off" placeholder="예: 점심, 11월 월세"></label>
+          <label class="set-field"><span>로고 (가게 사이트 주소, 선택)</span><input class="field" id="lg-logo" maxlength="60" autocomplete="off" inputmode="url" autocapitalize="off" placeholder="예: coupang.com"></label>
           <div class="actions"><button class="btn" id="lg-submit" type="button">기록 추가</button></div>
         </section>
 
@@ -1074,7 +1075,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName', 'work'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName', 'work', 'logoMap'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
@@ -1749,7 +1750,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     });
     lgText = `${state.year}년 ${mi + 1}월 가계부\n· 수입 ${fmt(inc)}원\n· 저축 ${fmt(sav)}원\n· 지출 ${fmt(spend)}원 (고정비 ${fmt(fixed)} · 생활비 ${fmt(live)}${debt ? ' · 빚 ' + fmt(debt) : ''})\n· ${left < 0 ? '모자란 돈' : '남은 돈'} ${fmt(Math.abs(left))}원\n모은 돈 합계 ${fmt(total)}원 (목표의 ${Math.round(total / goal * 100)}%)`;
   }
-  function lgReset() { if ($('lg-excl')) $('lg-excl').checked = false; lgForm = { type: lgForm.type, group: lgForm.group, cat: lgForm.cat, account: lgForm.account, editId: null }; $('lg-amount').value = ''; $('lg-memo').value = ''; $('lg-date').value = lgDefaultDate(); }
+  function lgReset() { if ($('lg-excl')) $('lg-excl').checked = false; if ($('lg-logo')) $('lg-logo').value = ''; lgForm = { type: lgForm.type, group: lgForm.group, cat: lgForm.cat, account: lgForm.account, editId: null }; $('lg-amount').value = ''; $('lg-memo').value = ''; $('lg-date').value = lgDefaultDate(); }
   document.querySelectorAll('[data-lgtype]').forEach(b => b.addEventListener('click', () => {
     lgForm.type = b.dataset.lgtype;
     if (lgForm.type === 'income') lgForm.cat = '월급';
@@ -1768,6 +1769,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { flash('날짜를 골라 주세요'); return; }
     if (lgForm.type === 'save' && !lgForm.account) { flash('‘1억 시뮬’ 탭의 내 계좌에서 계좌를 먼저 추가해 주세요'); return; }
     const entry = { id: lgForm.editId || newId(), t: Date.now(), date, type: lgForm.type, amount, memo: $('lg-memo').value.trim() };
+    { const lk = logoKey(entry.memo), lv = $('lg-logo').value.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase(); if (lk) { state.logoMap = state.logoMap || {}; if (lv && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(lv)) state.logoMap[lk] = lv; else if (!lv) delete state.logoMap[lk]; } }
     if (entry.type === 'spend') { entry.group = lgForm.group; entry.cat = lgForm.cat; }
     else if (entry.type === 'income') entry.cat = lgForm.cat;
     else if (entry.type === 'save') entry.account = lgForm.account;
@@ -2238,6 +2240,106 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   }
   function titleOf(e) { return e.memo || (e.type === 'save' ? lgAccName(e.account) : entryLabel(e)); }
   const LOGOS = [
+    [/본죽|본도시락|본설/i, 'bonif.co.kr'],
+    [/한솥/i, 'hsd.co.kr'],
+    [/이삭\s*토스트/i, 'isaac-toast.co.kr'],
+    [/공차|gong\s*cha/i, 'gong-cha.co.kr'],
+    [/설빙/i, 'sulbing.com'],
+    [/빕스|VIPS/i, 'ivips.co.kr'],
+    [/아웃백/i, 'outback.co.kr'],
+    [/노랑통닭/i, 'norangtongdak.co.kr'],
+    [/60계/i, '60chicken.co.kr'],
+    [/처갓집/i, 'cheogajip.co.kr'],
+    [/네네\s*치킨/i, 'nenechicken.com'],
+    [/푸라닭/i, 'puradak.com'],
+    [/명륜진사/i, 'myungryun.co.kr'],
+    [/프랭크\s*버거/i, 'frankburger.co.kr'],
+    [/쉐이크쉑|shake\s*shack/i, 'shakeshack.kr'],
+    [/파이브\s*가이즈|five\s*guys/i, 'fiveguys.co.kr'],
+    [/탐앤탐스/i, 'tomntoms.com'],
+    [/더벤티/i, 'theventi.co.kr'],
+    [/매머드/i, 'mmthcoffee.com'],
+    [/엔제리너스/i, 'angelinus.com'],
+    [/블루보틀/i, 'bluebottlecoffee.com'],
+    [/맥도날드|맥날/i, 'mcdonalds.co.kr'],
+    [/크리스피/i, 'krispykreme.co.kr'],
+    [/노브랜드(?!\s*버거)/i, 'nobrand.emart.com'],
+    [/롯데\s*백화점/i, 'lotteshopping.com'],
+    [/현대\s*백화점/i, 'ehyundai.com'],
+    [/신세계\s*백화점|신세계/i, 'shinsegae.com'],
+    [/갤러리아/i, 'galleria.co.kr'],
+    [/롯데\s*ON|롯데온/i, 'lotteon.com'],
+    [/롯데\s*홈쇼핑/i, 'lotteimall.com'],
+    [/CJ\s*온스타일/i, 'cjonstyle.com'],
+    [/GS\s*SHOP|GS샵/i, 'gsshop.com'],
+    [/탑텐/i, 'topten10mall.com'],
+    [/스파오/i, 'spao.com'],
+    [/ABC\s*마트/i, 'abcmart.co.kr'],
+    [/자라|ZARA/i, 'zara.com'],
+    [/H&M/i, 'hm.com'],
+    [/무인양품|MUJI/i, 'mujikorea.net'],
+    [/아트박스/i, 'artbox.co.kr'],
+    [/영풍문고/i, 'ypbooks.co.kr'],
+    [/모던하우스/i, 'mhmall.co.kr'],
+    [/에잇세컨즈/i, 'ssfshop.com'],
+    [/우버|uber/i, 'uber.com'],
+    [/타다/i, 'tadatada.com'],
+    [/따릉이/i, 'bikeseoul.com'],
+    [/하이\s*파킹/i, 'hiparking.co.kr'],
+    [/카카오\s*페이/i, 'kakaopay.com'],
+    [/페이코|payco/i, 'payco.com'],
+    [/네이버\s*페이/i, 'pay.naver.com'],
+    [/삼성\s*페이/i, 'samsung.com'],
+    [/왓챠|watcha/i, 'watcha.com'],
+    [/밀리의\s*서재/i, 'millie.co.kr'],
+    [/리디|ridi/i, 'ridibooks.com'],
+    [/닌텐도|nintendo/i, 'nintendo.com'],
+    [/플레이스테이션|playstation|PSN/i, 'playstation.com'],
+    [/스팀|steam/i, 'steampowered.com'],
+    [/마이크로소프트|microsoft|xbox/i, 'microsoft.com'],
+    [/어도비|adobe/i, 'adobe.com'],
+    [/노션|notion/i, 'notion.so'],
+    [/아마존|amazon/i, 'amazon.com'],
+    [/디스코드|discord/i, 'discord.com'],
+    [/라프텔/i, 'laftel.net'],
+    [/웹툰/i, 'webtoons.com'],
+    [/국민건강보험|건강보험/i, 'nhis.or.kr'],
+    [/국민연금/i, 'nps.or.kr'],
+    [/삼성화재/i, 'samsungfire.com'],
+    [/현대해상/i, 'hi.co.kr'],
+    [/DB\s*손해/i, 'idbins.com'],
+    [/KB\s*손해/i, 'kbinsure.co.kr'],
+    [/메리츠/i, 'meritzfire.com'],
+    [/한화\s*생명/i, 'hanwhalife.com'],
+    [/교보\s*생명/i, 'kyobo.com'],
+    [/롯데\s*카드/i, 'lottecard.co.kr'],
+    [/BC\s*카드|비씨카드/i, 'bccard.com'],
+    [/토스\s*증권/i, 'tossinvest.com'],
+    [/키움/i, 'kiwoom.com'],
+    [/미래에셋/i, 'securities.miraeasset.com'],
+    [/카카오\s*뱅크/i, 'kakaobank.com'],
+    [/케이뱅크/i, 'kbanknow.com'],
+    [/IBK|기업은행/i, 'ibk.co.kr'],
+    [/새마을금고/i, 'kfcc.co.kr'],
+    [/우체국/i, 'epost.go.kr'],
+    [/아고다|agoda/i, 'agoda.com'],
+    [/부킹닷컴|booking/i, 'booking.com'],
+    [/트립닷컴|trip\.com/i, 'trip.com'],
+    [/호텔스닷컴/i, 'hotels.com'],
+    [/익스피디아/i, 'expedia.co.kr'],
+    [/제주항공/i, 'jejuair.net'],
+    [/진에어/i, 'jinair.com'],
+    [/티웨이/i, 'twayair.com'],
+    [/에어부산/i, 'airbusan.com'],
+    [/SK\s*(주유|엔크린)/i, 'skenergy.com'],
+    [/알뜰\s*주유/i, 'ex.co.kr'],
+    [/하이패스|한국도로공사/i, 'ex.co.kr'],
+    [/시외버스|고속버스|버스타고/i, 'bustago.or.kr'],
+    [/롯데월드/i, 'lotteworld.com'],
+    [/에버랜드/i, 'everland.com'],
+    [/인터파크/i, 'interpark.com'],
+    [/멜론티켓|티켓링크/i, 'ticketlink.co.kr'],
+    [/야구|KBO/i, 'koreabaseball.com'],
     [/쿠팡\s*이츠|coupang\s*eats/i, 'coupangeats.com'],
     [/쿠팡|coupang/i, 'coupang.com'],
     [/배민|배달의\s*민족|우아한형제들/i, 'baemin.com'],
@@ -2347,7 +2449,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     [/하나\s*(은행|카드|머니)/i, 'hanabank.com'],
     [/우리\s*(은행|카드)/i, 'wooribank.com'],
     [/농협|NH\s*(농협|은행|카드|pay)/i, 'nonghyup.com']];
-  function logoDomain(e) { if (e.type === 'save') return ''; const t = (e.memo || '') + ' ' + (e.type === 'spend' ? '' : ''); if (!t.trim()) return ''; const hit = LOGOS.find(([re]) => re.test(t)); return hit ? hit[1] : ''; }
+  function logoKey(m) { return (m || '').replace(/\([^)]*\)|주식회사|\(주\)|㈜/g, '').replace(/\s+/g, '').toLowerCase(); }
+  function logoDomain(e) { if (e.type === 'save') return ''; const t = (e.memo || ''); if (!t.trim()) return ''; const mine = (state.logoMap || {})[logoKey(t)]; if (mine) return mine; const hit = LOGOS.find(([re]) => re.test(t)); return hit ? hit[1] : ''; }
   function logoURL(d) { return 'https://www.google.com/s2/favicons?domain=' + d + '&sz=128'; }
   function setLogo(el, e, bg) { const d = logoDomain(e); if (!d) return; const img = new Image(); img.alt = ''; img.className = 'tx-logo'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
     img.addEventListener('load', () => { if (img.naturalWidth < 20) return; el.textContent = ''; el.appendChild(img); el.classList.add('has-logo'); el.style.background = '#fff'; }); img.src = logoURL(d); }
@@ -2651,7 +2754,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   function openEdit(e) {
     const o = e.excl ? Object.assign({}, e, e.excl) : e; $('lg-excl').checked = !!e.excl;
     lgForm = { type: o.type, group: o.group || 'live', cat: o.cat, account: o.account || null, editId: e.id };
-    $('lg-date').value = e.date; $('lg-amount').value = fmt(e.amount); $('lg-memo').value = e.memo || '';
+    $('lg-date').value = e.date; $('lg-amount').value = fmt(e.amount); $('lg-memo').value = e.memo || ''; $('lg-logo').value = (state.logoMap || {})[logoKey(e.memo)] || '';
     $('sheetAddT').textContent = '기록 수정'; setAddMode('direct'); openSheet('sheetAdd');
   }
   // 직접 입력: 기존 기록 폼을 시트 안으로 옮겨 씀
