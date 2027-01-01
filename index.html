@@ -2346,9 +2346,10 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     [/롯데\s*카드/i, 'lottecard.co.kr'],
     [/BC\s*카드|비씨카드/i, 'bccard.com'],
     [/토스\s*증권/i, 'tossinvest.com'],
+    [/청약|주택도시기금/i, 'nhuf.molit.go.kr'],
     [/키움/i, 'kiwoom.com'],
     [/미래에셋/i, 'securities.miraeasset.com'],
-    [/카카오\s*뱅크/i, 'kakaobank.com'],
+    [/카카오\s*뱅크|카뱅/i, 'kakaobank.com'],
     [/케이뱅크/i, 'kbanknow.com'],
     [/IBK|기업은행/i, 'ibk.co.kr'],
     [/새마을금고/i, 'kfcc.co.kr'],
@@ -3150,7 +3151,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       items.slice(0, lim).forEach(({ r, dd, done }) => { const [ic, bg] = r.kind === 'save' ? ['🐷', '#E8F7EF'] : CAT_ICON({ type: 'spend', cat: r.cat });
         const el = document.createElement('div'); el.className = 'rc-row rc-chk' + (done ? ' done' : '');
         el.innerHTML = `<button class="rc-ck" type="button" aria-pressed="${done}" aria-label="보냈어요">${done ? '✓' : ''}</button><span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${r.kind === 'save' ? '저축·투자' : r.cat}</small></span><span class="rc-r"><b>${fmt(r.amount)}원</b><small class="rc-dd2">${done ? '보냄 ✓' : dd === 0 ? '오늘' : 'D-' + dd}</small></span>`;
-        el.querySelector('.tx-w b').textContent = r.name; el.addEventListener('click', () => toggleSent(r, sk)); list.appendChild(el); });
+        el.querySelector('.tx-w b').textContent = r.name; setLogo(el.querySelector('.tx-ic'), { type: 'spend', memo: r.name }); el.addEventListener('click', () => toggleSent(r, sk)); list.appendChild(el); });
       if (items.length > 6) { const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'link rc-more'; mb.textContent = recurShowAll ? '접기' : `외 ${items.length - 6}건 더 보기`; mb.addEventListener('click', () => { recurShowAll = !recurShowAll; renderHomeRecur(); }); list.appendChild(mb); }
     }
     box.querySelector('#h-recur-add').addEventListener('click', () => { renderRecur(); openSheet('sheetRecur'); });
@@ -3170,7 +3171,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
         const el = document.createElement('div'); el.className = 'rc-row rc-edit';
         el.innerHTML = `<span class="tx-ic" style="background:${bg}">${ic}</span><span class="tx-w"><b></b><small>매월 ${r.day}일 · ${kind === 'save' ? '저축' : r.cat}</small></span><span class="rc-r"><b class="${kind === 'save' ? 'sav' : ''}">${fmt(r.amount)}원</b><small class="rc-dd2">${dd === 0 ? '오늘' : 'D-' + dd}</small></span><button class="del" type="button" aria-label="삭제">×</button>`;
         el.addEventListener('click', e => { if (!e.target.closest('.del')) startRecEdit(r); });
-        el.querySelector('.tx-w b').textContent = r.name; let armedR = false; const del = el.querySelector('.del');
+        el.querySelector('.tx-w b').textContent = r.name; setLogo(el.querySelector('.tx-ic'), { type: 'spend', memo: r.name }); let armedR = false; const del = el.querySelector('.del');
         del.addEventListener('click', () => { if (!armedR) { armedR = true; del.textContent = '삭제'; del.classList.add('armed'); setTimeout(() => { armedR = false; del.textContent = '×'; del.classList.remove('armed'); }, 2500); return; }
           state.recurring = rs.filter(x => x.id !== r.id); save(); renderRecur(); appRender(); });
         sec.appendChild(el);
