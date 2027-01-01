@@ -665,6 +665,24 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .wk-al-row{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.wk-al-row span:first-child{display:flex;flex-direction:column}.wk-al-row small{font-size:.72rem;color:var(--muted)}.wk-al-amt{font-weight:800;font-variant-numeric:tabular-nums}.wk-al-row .del{width:28px;height:28px;opacity:.55}.wk-al-row .del.armed{width:auto;opacity:1;color:var(--warn);font-size:.72rem;font-weight:700}
 .wk-al-in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}.wk-seg{flex:1 1 130px;margin:0}.wk-al .btn{flex:1 1 80px}
 .tx-ic.has-logo{overflow:hidden;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}.tx-logo{width:62%;height:62%;object-fit:contain;border-radius:6px}
+.pt-b{display:grid;gap:12px}.pt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pt-date{font-size:.8rem;color:var(--muted)}.pt-date b{color:var(--accent);background:var(--soft);padding:3px 9px;border-radius:999px}.pt-acts{display:flex;gap:6px}
+.pt-card{background:var(--surface);border-radius:20px;padding:16px;display:grid;gap:12px;box-shadow:inset 0 0 0 1px var(--line)}.pt-big{font-size:1.9rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pt-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pt-two>div{background:var(--soft);border-radius:14px;padding:12px;display:grid;gap:3px;min-width:0}.pt-two span{font-size:.75rem;color:var(--muted)}.pt-two b{font-size:1.05rem;font-variant-numeric:tabular-nums}.pt-two em{font-style:normal;font-size:.75rem;font-weight:700;color:var(--muted)}
+.up{color:#E5484D!important}.dn{color:#3373F0!important}
+.pt-goal{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:6px;font-size:.85rem;font-weight:700;padding-top:10px;border-top:1px solid var(--line)}.pt-goal i{grid-column:1/-1;height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.pt-goal em{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3B82F6,#22A06B)}
+.pt-mix{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}.pt-donut{width:120px;height:120px}.pt-dt1{font-size:9px;fill:var(--muted)}.pt-dt2{font-size:14px;font-weight:800;fill:var(--ink)}
+.pt-leg{display:grid;gap:8px}.pt-leg div{display:grid;grid-template-columns:10px 1fr auto 44px;gap:6px;align-items:center;font-size:.85rem}.pt-leg i{width:10px;height:10px;border-radius:50%}.pt-leg b{font-variant-numeric:tabular-nums}.pt-leg small{color:var(--muted);text-align:right;font-size:.72rem}
+.pt-line{width:100%;height:auto}.pt-lv{font-size:10px;font-weight:700;fill:var(--ink)}.pt-lx{font-size:9px;fill:var(--muted)}
+.pt-snap{display:grid;grid-template-columns:auto minmax(0,1fr) auto 28px;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:9px 10px;font-size:.82rem}.pt-snap span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt-snap strong{font-variant-numeric:tabular-nums}.pt-snap .del{width:28px;height:28px;opacity:.55}.pt-snap .del.armed{width:auto;opacity:1;color:var(--warn);font-size:.72rem}
+.pt-filt,.pt-kinds{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.pt-filt .chip,.pt-kinds .chip{white-space:nowrap;flex:none}
+.pt-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:8px;width:100%}
+.pt-rl{display:grid;gap:3px;min-width:0}.pt-rl b{font-weight:800}.pt-rl small{font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pt-rl i{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}.pt-rl em{display:block;height:100%;border-radius:99px}
+.pt-rr{display:grid;justify-items:end;gap:2px}.pt-rr b{font-weight:800;font-variant-numeric:tabular-nums}.pt-rr small{font-size:.74rem;font-weight:700;color:var(--muted)}.pt-fa{display:flex;gap:8px;justify-content:flex-end}
+@media (max-width:360px){.pt-mix{grid-template-columns:1fr;justify-items:center}}
+/* 월급 쪼개기(비율 나누기) 화면은 숨김. 1억 시뮬레이터는 자산 탭에서 열 때만 보여요 */
+#pg-more .split-only{display:none!important}
+#pg-more:not(.sim-open) .split-grid{display:none!important}
+#pg-more.sim-open .split-set,#pg-more.sim-open .split-views{display:none!important}
 </style>
 
 </head>
@@ -718,11 +736,13 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     <section class="hero"><span class="label">모은 돈 (계좌 합계)</span><div class="hero-num" id="a-total"></div><div class="lg-bar"><div id="a-bar"></div></div><span class="note" id="a-goal"></span></section>
     <section class="card"><div class="card-h"><b>자산 변화</b><span class="note">달마다 말일 기준</span></div><div id="a-chart"></div></section>
     <section class="card"><div class="card-h"><b>계좌</b><button class="link" id="a-manage" type="button">계좌 관리 ›</button></div><div class="acc-cards" id="a-list"></div></section>
+    <button class="card card-btn" id="a-port" type="button"><b>내 자산 대시보드</b><span class="note" id="a-port-sub">주식·파킹·CMA를 한눈에 보고 자산 추이를 기록해요 ›</span></button>
     <button class="card card-btn" id="a-sim" type="button"><b>1억 시뮬레이터</b><span class="note">지금 모은 돈으로 언제 1억이 되는지 보기 ›</span></button>
   </div>
 
   <div id="pg-more" class="page" hidden>
     <div class="menu">
+      <button class="menu-i" id="m-port" type="button"><b>내 자산 대시보드</b><span>보유 주식·현금 비중·자산 추이</span></button>
       <button class="menu-i" id="m-work" type="button"><b>근무 일지</b><span id="m-work-sub">연장·특근 적으면 이번 달 예상 월급을 계산해요</span></button>
       <button class="menu-i" id="m-recur" type="button"><b>매달 자동 공제</b><span id="m-recur-sub">매달 나가는 돈을 등록하면 결제일에 자동으로 기록돼요</span></button>
       <button class="menu-i" id="m-auto" type="button"><b>결제 알림 자동 기록</b><span>토스·카드 앱 알림, 승인 문자, Apple Pay 결제를 단축어로 받아와요</span></button>
@@ -732,8 +752,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
       <button class="menu-i" id="m-refresh" type="button"><b>새로고침</b><span>최신 버전 받기 · 다른 기기 기록 다시 불러오기</span></button>
       <button class="menu-i" id="m-settings" type="button"><b>설정</b><span>앱 아이콘 · 기기 연동</span></button>
     </div>
-    <h2 class="sec-t">월급 나누기 · 1억 시뮬레이터</h2>
-  <header>
+    <h2 class="sec-t split-only">월급 나누기 · 1억 시뮬레이터</h2>
+  <header class="split-only">
     <h1>월급 쪼개기</h1>
     <button class="gear" id="openSettings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <p>달마다 월급을 넣으면 정해둔 비율대로 통장별 금액이 나와요. <span class="sync" id="syncStatus" data-s="local">이 기기에만 저장</span></p>
@@ -760,8 +780,8 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     </div>
   </dialog>
 
-  <div class="grid">
-    <section class="panel" aria-label="설정">
+  <div class="grid split-grid">
+    <section class="panel split-set" aria-label="설정">
       <div class="stack">
         <div class="row" style="justify-content:space-between;flex-wrap:wrap">
           <div class="row">
@@ -820,7 +840,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     </section>
 
     <section class="panel" aria-label="결과" aria-live="polite">
-      <div class="seg" role="tablist" aria-label="기간 선택">
+      <div class="seg split-views" role="tablist" aria-label="기간 선택">
         <button role="tab" id="view-ledger" data-view="ledger">가계부</button>
         <button role="tab" id="view-month" data-view="month">월별</button>
         <button role="tab" id="view-year" data-view="year">연간</button>
@@ -1014,6 +1034,18 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   </div>
 </dialog>
 
+<dialog class="sheet" id="sheetPort" aria-labelledby="sheetPortT">
+  <div class="sheet-h"><b id="sheetPortT">내 자산 대시보드</b><button class="btn ghost" type="button" data-close>닫기</button></div>
+  <div class="sheet-b pt-b">
+    <div class="pt-top"><span class="pt-date" id="pt-date"></span><span class="pt-acts"><button class="btn ghost" type="button" id="pt-add">+ 추가</button><button class="btn" type="button" id="pt-snap">지금 합계 기록</button></span></div>
+    <section class="pt-card" id="pt-hero"></section>
+    <section class="pt-card" id="pt-edit" hidden></section>
+    <section class="pt-card"><div class="card-h"><b>자산 종류별 구성</b><span class="note">평가금액 기준</span></div><div class="pt-mix" id="pt-mix"></div></section>
+    <section class="pt-card"><div class="card-h"><b>자산 추이</b><span class="note">‘지금 합계 기록’을 누른 날마다 점이 생겨요</span></div><div id="pt-chart"></div><div id="pt-snaps"></div></section>
+    <section class="pt-card"><div class="card-h"><b>보유 포트폴리오</b></div><div class="pt-filt" id="pt-filt"></div><div id="pt-list"></div></section>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="sheetWork" aria-labelledby="sheetWorkT">
   <div class="sheet-h"><b id="sheetWorkT">근무 일지</b><button class="btn ghost" type="button" data-close>닫기</button></div>
   <div class="sheet-b wk-b">
@@ -1106,7 +1138,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName', 'work', 'logoMap'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName', 'work', 'logoMap', 'port'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
@@ -2764,6 +2796,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   function currentTab() { try { return localStorage.getItem(TAB_KEY) || 'home'; } catch (e) { return window.__tab || 'home'; } }
   function setTab(t) {
     try { localStorage.setItem(TAB_KEY, t); } catch (e) { window.__tab = t; }
+    $('pg-more').classList.remove('sim-open');
     ['home', 'cal', 'stats', 'assets', 'more'].forEach(k => { $('pg-' + k).hidden = k !== t; });
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false'));
     $('fab').hidden = t === 'more';
@@ -3363,6 +3396,90 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
     const w = WORK(), k = `${wkY}-${pad2(wkM + 1)}`, a = { id: newId(), name, amt, nt: wkAlTax === 'n' };
     if (wkAlWhen === 'm') { a.from = k; (w.allow = w.allow || []).push(a); } else { w.once = w.once || {}; (w.once[k] = w.once[k] || []).push(a); }
     $('wk-al-name').value = ''; $('wk-al-amt').value = ''; wkAlWhen = 'm'; wkAlTax = 't'; save(); renderWork(); flash(`${name} ${fmt(amt)}원을 넣었어요`); });
+
+  // ── 내 자산 대시보드: 보유 종목·현금 비중·자산 추이 ──
+  const PK = { cash: ['입출금·파킹', '#3B82F6'], cma: ['예수금·CMA', '#22A06B'], foreign: ['해외주식', '#8B5CF6'], domestic: ['국내주식', '#F0A030'], isa: ['ISA', '#6366F1'], pension: ['연금·IRP', '#14B8A6'], save: ['예금·적금', '#0EA5E9'], coin: ['코인', '#EAB308'], etc: ['기타', '#94A3B8'] };
+  const PK_STOCK = k => ['foreign', 'domestic', 'isa', 'pension', 'coin'].includes(k);
+  var ptFilt = 'all', ptEditId = null, ptForm = null;
+  function PORT() { const p = state.port = state.port || {}; p.items = p.items || []; p.snaps = p.snaps || []; p.goal = p.goal || { name: '목표 자금', amount: 0 }; return p; }
+  function ptVal(h) { return h.stock ? Math.round((h.qty || 0) * (h.price || h.avg || 0)) : (h.value || 0); }
+  function ptCost(h) { return h.stock ? Math.round((h.qty || 0) * (h.avg || 0)) : 0; }
+  function ptSum() { const p = PORT(), tot = p.items.reduce((a, h) => a + ptVal(h), 0), st = p.items.filter(h => h.stock), sv = st.reduce((a, h) => a + ptVal(h), 0), sc = st.reduce((a, h) => a + ptCost(h), 0);
+    const cash = p.items.filter(h => ['cash', 'cma', 'save'].includes(h.kind)).reduce((a, h) => a + ptVal(h), 0); return { tot, sv, sc, gain: sv - sc, cash }; }
+  function sgn(n, unit) { return (n > 0 ? '+' : n < 0 ? '−' : '') + (unit === '%' ? Math.abs(n).toFixed(2) + '%' : fmt(Math.abs(n)) + '원'); }
+  function renderPort() {
+    const p = PORT(), S = ptSum(), last = p.items.reduce((a, h) => h.upd > a ? h.upd : a, '');
+    $('pt-date').innerHTML = last ? `<b>기준 ${last}</b> · 마지막으로 고친 날` : '아직 등록한 자산이 없어요';
+    const g = p.goal, gp = g.amount ? Math.min(100, S.tot / g.amount * 100) : 0;
+    $('pt-hero').innerHTML = `<span class="label">총 자산</span><div class="pt-big">${fmt(S.tot)}원</div>
+      <div class="pt-two"><div><span>보유 주식 평가</span><b>${fmt(S.sv)}원</b><em class="${S.gain > 0 ? 'up' : S.gain < 0 ? 'dn' : ''}">평가손익 ${sgn(S.gain)}${S.sc ? ` (${sgn(S.gain / S.sc * 100, '%')})` : ''}</em></div>
+      <div><span>현금·파킹 비중</span><b>${S.tot ? (S.cash / S.tot * 100).toFixed(1) : 0}%</b><em>투자 ${S.tot ? (100 - S.cash / S.tot * 100).toFixed(1) : 0}%</em></div></div>
+      <button class="pt-goal" type="button" id="pt-goal"><span>🎯 ${esc(g.name)}${g.amount ? ` (${korean(g.amount)})` : ' · 눌러서 목표 금액 정하기'}</span><b>${g.amount ? gp.toFixed(1) + '%' : ''}</b><i><em style="width:${gp}%"></em></i></button>`;
+    $('pt-goal').addEventListener('click', () => { const n = prompt('목표 이름 (예: 퇴사·일본여행 목표 자금)', g.name); if (n === null) return; const a = prompt('목표 금액 (원)', g.amount ? String(g.amount) : ''); if (a === null) return; g.name = n.trim() || '목표 자금'; g.amount = parseNum(a); save(); renderPort(); });
+    // 구성 도넛
+    const by = {}; p.items.forEach(h => { by[h.kind] = (by[h.kind] || 0) + ptVal(h); }); const ks = Object.keys(by).filter(k => by[k] > 0).sort((a, b) => by[b] - by[a]);
+    if (!ks.length) $('pt-mix').innerHTML = '<p class="note" style="margin:0">자산을 추가하면 종류별 비중이 보여요.</p>';
+    else { let acc = 0; const R = 42, C = 2 * Math.PI * R; const arcs = ks.map(k => { const f = by[k] / S.tot, a = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${PK[k][1]}" stroke-width="16" stroke-dasharray="${f * C} ${C}" stroke-dashoffset="${-acc * C}" transform="rotate(-90 60 60)"/>`; acc += f; return a; }).join('');
+      $('pt-mix').innerHTML = `<svg viewBox="0 0 120 120" class="pt-donut" role="img" aria-label="자산 종류별 비중">${arcs}<text x="60" y="55" text-anchor="middle" class="pt-dt1">합계</text><text x="60" y="72" text-anchor="middle" class="pt-dt2">${fmtMan(S.tot)}</text></svg>
+        <div class="pt-leg">${ks.map(k => `<div><i style="background:${PK[k][1]}"></i><span>${PK[k][0]}</span><b>${fmtMan(by[k])}</b><small>${(by[k] / S.tot * 100).toFixed(1)}%</small></div>`).join('')}</div>`; }
+    // 추이
+    const sn = p.snaps.slice().sort((a, b) => a.date.localeCompare(b.date));
+    if (sn.length < 1) $('pt-chart').innerHTML = '<p class="note" style="margin:0">오른쪽 위 <b>지금 합계 기록</b>을 누르면 오늘 합계가 저장되고 그래프가 그려져요.</p>';
+    else { const W = 320, H = 150, pl = 24, pr = 24, pt = 26, pb = 24, vals = sn.map(x => x.total), mx = Math.max(...vals), mn = Math.min(...vals), rng = mx - mn || mx || 1;
+      const X = i => sn.length === 1 ? W / 2 : pl + i * (W - pl - pr) / (sn.length - 1), Y = v => pt + (1 - (v - mn) / rng) * (H - pt - pb) * (mx === mn ? 0.5 : 1);
+      const pts = sn.map((x, i) => `${X(i).toFixed(1)},${Y(x.total).toFixed(1)}`), show = sn.length <= 6 ? sn.map((_, i) => i) : [0, Math.floor(sn.length / 3), Math.floor(sn.length * 2 / 3), sn.length - 1];
+      $('pt-chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="pt-line" role="img" aria-label="자산 추이"><defs><linearGradient id="ptg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".25"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+        ${sn.length > 1 ? `<polygon points="${X(0)},${H - pb} ${pts.join(' ')} ${X(sn.length - 1)},${H - pb}" fill="url(#ptg)"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>` : ''}
+        ${sn.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.total)}" r="4.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/>${show.includes(i) ? `<text x="${X(i)}" y="${Y(x.total) - 10}" text-anchor="middle" class="pt-lv">${fmtMan(x.total)}</text><text x="${X(i)}" y="${H - 6}" text-anchor="middle" class="pt-lx">${x.date.slice(5)}</text>` : ''}`).join('')}</svg>`; }
+    const sb = $('pt-snaps'); sb.innerHTML = ''; sn.slice().reverse().forEach(x => { const el = document.createElement('div'); el.className = 'pt-snap';
+      el.innerHTML = `<b>${x.date}</b><span></span><strong>${fmt(x.total)}원</strong><button class="del" type="button" aria-label="삭제">×</button>`; el.querySelector('span').textContent = x.memo || '';
+      let armed = false; const d = el.querySelector('.del'); d.addEventListener('click', () => { if (!armed) { armed = true; d.textContent = '삭제'; d.classList.add('armed'); setTimeout(() => { armed = false; d.textContent = '×'; d.classList.remove('armed'); }, 2500); return; } p.snaps = p.snaps.filter(y => y !== x); save(); renderPort(); });
+      sb.appendChild(el); });
+    // 필터 + 목록
+    const kinds = [...new Set(p.items.map(h => h.kind))]; if (ptFilt !== 'all' && !kinds.includes(ptFilt)) ptFilt = 'all';
+    const f = $('pt-filt'); f.innerHTML = ''; [['all', '전체']].concat(kinds.map(k => [k, PK[k][0]])).forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = l; b.setAttribute('aria-pressed', String(ptFilt === k)); b.addEventListener('click', () => { ptFilt = k; renderPort(); }); f.appendChild(b); });
+    const list = $('pt-list'); list.innerHTML = ''; const rows = p.items.filter(h => ptFilt === 'all' || h.kind === ptFilt).sort((a, b) => ptVal(b) - ptVal(a)), mxv = Math.max(1, ...rows.map(ptVal));
+    if (!p.items.length) list.innerHTML = '<p class="note" style="margin:0">위 <b>+ 추가</b>를 눌러 주식·파킹통장·CMA 잔액을 적어 주세요.</p>';
+    rows.forEach(h => { const v = ptVal(h), c = ptCost(h), pct = c ? (v - c) / c * 100 : 0, w = S.tot ? v / S.tot * 100 : 0, el = document.createElement('button'); el.type = 'button'; el.className = 'pt-row';
+      const sub = h.stock ? `${PK[h.kind][0]} · ${+(+h.qty).toFixed(4)}주 · 평단 ${fmt(h.avg || 0)}원` : `${PK[h.kind][0]}${h.memo ? ' · ' + esc(h.memo) : ''}${h.upd ? ' · ' + h.upd.slice(5) : ''}`;
+      el.innerHTML = `<span class="pt-rl"><b></b><small>${sub}</small><i><em style="width:${v / mxv * 100}%;background:${PK[h.kind][1]}"></em></i></span><span class="pt-rr"><b>${fmt(v)}원</b><small class="${h.stock ? (pct > 0 ? 'up' : pct < 0 ? 'dn' : '') : ''}">${h.stock && c ? sgn(pct, '%') + ' · ' : '비중 '}${w.toFixed(1)}%</small></span>`;
+      el.querySelector('.pt-rl b').textContent = h.name; el.addEventListener('click', () => ptOpen(h)); list.appendChild(el); });
+    renderPortEdit();
+    $('a-port-sub').textContent = S.tot ? `총 ${fmt(S.tot)}원 · 평가손익 ${sgn(S.gain)} ›` : '주식·파킹·CMA를 한눈에 보고 자산 추이를 기록해요 ›';
+  }
+  function esc(t) { return String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function ptOpen(h) { ptEditId = h ? h.id : null; ptForm = h ? Object.assign({}, h) : { kind: 'foreign', name: '', qty: '', avg: '', price: '', value: '', memo: '' }; renderPortEdit(); $('pt-edit').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  function renderPortEdit() {
+    const box = $('pt-edit'); if (!ptForm) { box.hidden = true; box.innerHTML = ''; return; } box.hidden = false; const F = ptForm, st = PK_STOCK(F.kind);
+    box.innerHTML = `<div class="card-h"><b>${ptEditId ? '자산 수정' : '자산 추가'}</b><button class="link" type="button" id="pt-x">닫기</button></div>
+      <div class="pt-kinds">${Object.entries(PK).map(([k, [l]]) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${F.kind === k}">${l}</button>`).join('')}</div>
+      <div class="sim-in"><label>이름<input class="field" id="pf-name" style="text-align:left" placeholder="${st ? '예: QQQM, KODEX 미국S&P500' : '예: SBI 생활파킹통장'}"></label>
+      ${st ? `<label>보유 수량 (주)<input class="field" id="pf-qty" inputmode="decimal" placeholder="예: 22.78"></label><label>평균 단가 (원)<input class="field" id="pf-avg" inputmode="numeric" placeholder="1주 평균 산 가격"></label><label>현재가 (원)<input class="field" id="pf-price" inputmode="numeric" placeholder="지금 1주 가격"></label>`
+        : `<label>잔액 (원)<input class="field" id="pf-value" inputmode="numeric"></label>`}
+      <label>메모 (선택)<input class="field" id="pf-memo" style="text-align:left" placeholder="예: 뱅크샐러드 12-02"></label></div>
+      ${st ? '<p class="note" id="pf-prev" style="margin:0"></p>' : ''}
+      <div class="pt-fa">${ptEditId ? '<button class="btn ghost" type="button" id="pf-del">삭제</button>' : ''}<button class="btn" type="button" id="pf-save">${ptEditId ? '수정 저장' : '추가'}</button></div>`;
+    const bind = (id, k, num) => { const el = $(id); if (!el) return; el.value = F[k] === undefined || F[k] === '' ? '' : num === 'int' ? fmt(F[k]) : F[k];
+      el.addEventListener('input', () => { if (num === 'int') { const v = parseNum(el.value); F[k] = v || ''; el.value = v ? fmt(v) : ''; } else if (num === 'dec') { F[k] = el.value.replace(/[^\d.]/g, ''); if (el.value !== F[k]) el.value = F[k]; } else F[k] = el.value; prev(); }); };
+    const prev = () => { const pv = $('pf-prev'); if (!pv) return; const v = (+F.qty || 0) * (+F.price || +F.avg || 0), c = (+F.qty || 0) * (+F.avg || 0); pv.textContent = v ? `평가금액 ${fmt(v)}원${c ? ` · 손익 ${sgn(v - c)} (${sgn((v - c) / c * 100, '%')})` : ''}` : '수량과 가격을 적으면 평가금액이 계산돼요'; };
+    bind('pf-name', 'name'); bind('pf-qty', 'qty', 'dec'); bind('pf-avg', 'avg', 'int'); bind('pf-price', 'price', 'int'); bind('pf-value', 'value', 'int'); bind('pf-memo', 'memo'); prev();
+    box.querySelectorAll('.pt-kinds .chip').forEach(b => b.addEventListener('click', () => { F.kind = b.dataset.k; renderPortEdit(); }));
+    $('pt-x').addEventListener('click', () => { ptForm = null; ptEditId = null; renderPortEdit(); });
+    $('pf-save').addEventListener('click', () => { const name = (F.name || '').trim(), stk = PK_STOCK(F.kind);
+      if (!name) { flash('이름을 적어 주세요'); return; } if (stk ? !(+F.qty > 0) : !(F.value > 0)) { flash(stk ? '보유 수량을 적어 주세요' : '잔액을 적어 주세요'); return; }
+      const h = { id: ptEditId || newId(), kind: F.kind, name, stock: stk, memo: (F.memo || '').trim(), upd: todayStr() };
+      if (stk) { h.qty = +F.qty; h.avg = +F.avg || 0; h.price = +F.price || 0; } else h.value = +F.value;
+      const P = PORT(), i = P.items.findIndex(x => x.id === h.id); if (i >= 0) P.items[i] = h; else P.items.push(h);
+      ptForm = null; ptEditId = null; save(); renderPort(); flash(`${name} 저장했어요`); });
+    const del = $('pf-del'); if (del) { let armed = false; del.addEventListener('click', () => { if (!armed) { armed = true; del.textContent = '정말 삭제'; setTimeout(() => { armed = false; del.textContent = '삭제'; }, 2500); return; }
+      PORT().items = PORT().items.filter(x => x.id !== ptEditId); ptForm = null; ptEditId = null; save(); renderPort(); }); }
+  }
+  function openPort() { PORT(); ptForm = null; ptEditId = null; renderPort(); openSheet('sheetPort'); }
+  $('a-port').addEventListener('click', openPort); $('m-port').addEventListener('click', openPort);
+  $('pt-add').addEventListener('click', () => ptOpen(null));
+  $('pt-snap').addEventListener('click', () => { const S = ptSum(); if (!S.tot) { flash('먼저 자산을 추가해 주세요'); return; } const memo = prompt('이번 기록 메모 (선택)', '') ; if (memo === null) return;
+    const P = PORT(), d = todayStr(); P.snaps = P.snaps.filter(x => x.date !== d).concat([{ date: d, total: S.tot, memo: memo.trim() }]); save(); renderPort(); flash(`오늘 합계 ${fmt(S.tot)}원을 기록했어요`); });
+  setTimeout(() => { try { if (state.port && state.port.items && state.port.items.length) { const S = ptSum(); $('a-port-sub').textContent = `총 ${fmt(S.tot)}원 · 평가손익 ${sgn(S.gain)} ›`; } } catch (e) {} }, 0);
   function openWork() { const n = new Date(); wkY = n.getFullYear(); wkM = n.getMonth(); wkSel = todayStr(); WORK(); renderWork(); openSheet('sheetWork'); }
   $('m-work').addEventListener('click', openWork);
   $('wk-prev').addEventListener('click', () => { if (--wkM < 0) { wkM = 11; wkY--; } renderWork(); });
@@ -3374,7 +3491,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   $('m-auto').addEventListener('click', () => { renderAuto(); openSheet('sheetAuto'); });
   $('c-sched').addEventListener('change', e => { try { localStorage.setItem('salary-split-cal-sched', e.target.checked ? '1' : '0'); } catch (er) {} renderCal(); });
-  const goSim = (toAcc) => { setTab('more'); state.view = 'sim'; renderResult(); setTimeout(() => { const el = $(toAcc ? 'acc-list' : 'simBox'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
+  const goSim = (toAcc) => { setTab('more'); $('pg-more').classList.add('sim-open'); state.view = 'sim'; renderResult(); setTimeout(() => { const el = $(toAcc ? 'acc-list' : 'simBox'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
   $('a-manage').addEventListener('click', () => goSim(true)); $('a-sim').addEventListener('click', () => goSim(false));
   // 설정 창은 화면 밖(body)으로 옮겨서 어느 탭에서든 열리게
   document.body.appendChild($('settings'));
