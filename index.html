@@ -649,6 +649,18 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 .lg-row.move .lg-amt{color:var(--muted)}
 .qa-item.move b{color:var(--muted)}
 .lg-excl{display:flex;align-items:center;gap:8px;margin:10px 2px 2px;font-size:.88rem;font-weight:600}.lg-excl input{width:20px;height:20px;accent-color:var(--accent)}.lg-excl small{font-weight:400;opacity:.6;font-size:.74rem}
+.wk-b{display:grid;gap:12px}
+.wk-sum{background:var(--soft);border-radius:18px;padding:16px;display:grid;gap:4px}.wk-big{font-size:1.9rem;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.wk-rows{display:grid;gap:6px;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.wk-r{display:flex;justify-content:space-between;font-size:.9rem}.wk-r small{color:var(--muted);font-size:.75rem}.wk-r b{font-variant-numeric:tabular-nums}.wk-r.plus b{color:var(--accent)}.wk-r.minus b{color:var(--warn)}
+.wk-dow,.wk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.wk-dow span{font-size:.72rem;color:var(--muted)}.wk-dow span:first-child{color:var(--warn)}
+.wk-c{border:0;background:var(--surface);border-radius:10px;min-height:54px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.wk-c.off .wk-d{color:var(--warn)}.wk-c.today{box-shadow:inset 0 0 0 2px var(--accent)}.wk-c.sel{background:var(--accent);color:var(--accent-ink)}.wk-c.sel .wk-d{color:inherit}
+.wk-d{font-size:.82rem;font-weight:700}.wk-bs{display:flex;flex-direction:column;gap:1px;width:100%}.wk-bs i,.wk-leg i{font-style:normal;font-size:.6rem;font-weight:700;border-radius:4px;padding:0 2px;color:#fff;white-space:nowrap;overflow:hidden}
+.b-ot{background:#3373F0}.b-hd{background:#E0852B}.b-nt{background:#6E56CF}.b-off{background:#8A939E}
+.wk-leg{font-size:.72rem;color:var(--muted);margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.wk-leg i{display:inline-block;width:10px;height:10px;padding:0}
+.wk-ed{background:var(--surface);border-radius:18px;padding:14px;display:grid;gap:10px;box-shadow:inset 0 0 0 1px var(--line)}.wk-quick,.wk-offs{display:flex;gap:6px;flex-wrap:wrap}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wk-step{display:grid;grid-template-columns:1fr 40px 76px 40px;align-items:center;gap:6px;font-size:.9rem}.wk-step b{text-align:center;font-variant-numeric:tabular-nums}.wk-step button{height:36px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:1.1rem;font-weight:700}
+.wk-set summary{cursor:pointer;font-weight:700;padding:6px 0}.wk-set .note{font-size:.75rem}
 </style>
 
 </head>
@@ -707,6 +719,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   <div id="pg-more" class="page" hidden>
     <div class="menu">
+      <button class="menu-i" id="m-work" type="button"><b>근무 일지</b><span id="m-work-sub">연장·특근 적으면 이번 달 예상 월급을 계산해요</span></button>
       <button class="menu-i" id="m-recur" type="button"><b>매달 자동 공제</b><span id="m-recur-sub">매달 나가는 돈을 등록하면 결제일에 자동으로 기록돼요</span></button>
       <button class="menu-i" id="m-auto" type="button"><b>결제 알림 자동 기록</b><span>토스·카드 앱 알림, 승인 문자, Apple Pay 결제를 단축어로 받아와요</span></button>
       <button class="menu-i" id="m-inbox" type="button"><b>확인 대기</b><span id="m-inbox-sub">자동으로 들어온 기록을 확인해요</span></button>
@@ -996,6 +1009,30 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   </div>
 </dialog>
 
+<dialog class="sheet" id="sheetWork" aria-labelledby="sheetWorkT">
+  <div class="sheet-h"><b id="sheetWorkT">근무 일지</b><button class="btn ghost" type="button" data-close>닫기</button></div>
+  <div class="sheet-b wk-b">
+    <div class="mnav"><button class="ynav" type="button" id="wk-prev" aria-label="이전 달">‹</button><b class="mnav-t" id="wk-title"></b><button class="ynav" type="button" id="wk-next" aria-label="다음 달">›</button></div>
+    <section class="wk-sum" id="wk-sum"></section>
+    <div class="wk-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="wk-grid" id="wk-grid"></div>
+    <p class="wk-leg"><i class="b-ot"></i>연장 <i class="b-hd"></i>특근 <i class="b-nt"></i>야간 <i class="b-off"></i>결근·연차 · 날짜를 눌러 적어요</p>
+    <section class="wk-ed" id="wk-ed"></section>
+    <details class="wk-set"><summary>시급·기본 시간 설정</summary>
+      <div class="sim-in">
+        <label>시급 (비우면 그 해 최저시급)<input class="field" id="wk-hourly" inputmode="numeric" placeholder="최저시급"></label>
+        <label>월 기본 시간 (주휴 포함)<input class="field" id="wk-base" inputmode="numeric"></label>
+        <label>연장 배율<input class="field" id="wk-ot" inputmode="decimal"></label>
+        <label>특근 배율 (8시간까지)<input class="field" id="wk-hd" inputmode="decimal"></label>
+        <label>특근 8시간 넘는 부분 배율<input class="field" id="wk-hd8" inputmode="decimal"></label>
+        <label>야간 가산 (22시~06시)<input class="field" id="wk-nt" inputmode="decimal"></label>
+        <label>월급 받는 달<select class="field" id="wk-pay"><option value="1">일한 다음 달</option><option value="0">일한 그 달</option></select></label>
+      </div>
+      <p class="note">시급을 비우면 그 해 최저시급(2026년 10,320원 · 2027년 10,700원)으로 계산해요. 법정 기준: 연장·휴일 1.5배, 휴일 8시간 초과 2배, 야간 0.5배 가산. 회사 기준이 다르면 바꿔 주세요. 세후는 앱의 4대보험·소득세 계산으로 어림한 값이에요.</p>
+    </details>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="sheetChat" aria-labelledby="sheetChatT">
   <div class="sheet-h"><b id="sheetChatT">업데이트 요청</b><button class="btn ghost" type="button" data-close>닫기</button></div>
   <div class="sheet-b chat-b">
@@ -1055,7 +1092,7 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
 
   // ── 기기 간 동기화: 같은 claude.ai 계정이면 PC·휴대폰이 같은 설정을 봄 ──
   state.cats.forEach(c => { if (!c.id) c.id = newId(); });
-  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName'];
+  const SYNC_KEYS = ['cats', 'years', 'unit', 'spill', 'tax', 'actual', 'zero1', 'sim', 'ledger', 'inbox', 'recurring', 'inboxSeen', 'gross', 'inputMode', 'payDay', 'recurSent', 'myName', 'work'];
   function clearExample() { // 예시값 250만 원(12달 모두 같은 값) → 0원
     let changed = false;
     Object.keys(state.years || {}).forEach(k => { const a = state.years[k]; if (Array.isArray(a) && a.length === 12 && a.every(v => v === 2500000) && !((state.gross || {})[k] || []).some(g => g > 0)) { state.years[k] = Array(12).fill(0); changed = true; } });
@@ -3019,6 +3056,63 @@ button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0}b
   $('homeRefresh').addEventListener('click', hardRefresh); $('m-refresh').addEventListener('click', hardRefresh);
   $('homeGear').addEventListener('click', () => $('openSettings').click()); $('m-settings').addEventListener('click', () => $('openSettings').click());
   $('m-recur').addEventListener('click', () => { renderRecur(); openSheet('sheetRecur'); });
+  // ── 근무 일지: 주간 고정 근무 + 연장·특근·야간·결근 → 예상 월급 ──
+  var wkY = null, wkM = null, wkSel = null;
+  const MINW = { 2024: 9860, 2025: 10030, 2026: 10320, 2027: 10700 }; // 최저시급 (고용노동부 고시)
+  function minWage(y) { const ks = Object.keys(MINW).map(Number).filter(k => k <= y); return MINW[ks.length ? Math.max(...ks) : 2024]; }
+  function WORK() { const w = state.work = state.work || {}; if (!w.days) w.days = {}; if (!(w.hrs > 0)) w.hrs = 209;
+    ['ot', 1.5, 'hd', 1.5, 'hd8', 2, 'nt', 0.5, 'pay', 1].reduce((k, v, i, a) => { if (i % 2) { if (w[k + 'R'] === undefined) w[k + 'R'] = v; } return a[i]; }, null);
+    return w; }
+  function wkHourly(w, y) { return w.hourly > 0 ? w.hourly : minWage(y); }
+  function wkCalc(y, m) { const w = WORK(), h = wkHourly(w, y), key = `${y}-${pad2(m + 1)}-`; const r = { ot: 0, hd: 0, nt: 0, absent: 0, leave: 0, days: 0 };
+    Object.entries(w.days).forEach(([d, v]) => { if (!d.startsWith(key)) return; r.days++; r.ot += v.ot || 0; r.nt += v.nt || 0; if (v.hd) { r.hd += v.hd; r.hd8 = (r.hd8 || 0) + Math.max(0, v.hd - 8); } if (v.off === '결근') r.absent++; if (v.off === '연차') r.leave++; });
+    r.hd8 = r.hd8 || 0; r.hourly = h;
+    r.otPay = Math.round(r.ot * h * w.otR); r.hdPay = Math.round(((r.hd - r.hd8) * w.hdR + r.hd8 * w.hd8R) * h); r.ntPay = Math.round(r.nt * h * w.ntR); r.absPay = Math.round(r.absent * h * 8);
+    r.base = h * w.hrs; r.gross = Math.max(0, r.base + r.otPay + r.hdPay + r.ntPay - r.absPay); r.net = r.gross ? deductions(r.gross).net : 0; return r; }
+  function hrs(n) { return (Math.round(n * 10) / 10) + '시간'; }
+  function renderWork() {
+    const w = WORK(), y = wkY, m = wkM, r = wkCalc(y, m), py = m + Number(w.payR) > 11 ? y + 1 : y, pm = (m + Number(w.payR)) % 12, pd = payDayOf(py, pm);
+    $('wk-title').textContent = `${y}년 ${m + 1}월 근무`;
+    const row = (l, h, v, cls) => `<div class="wk-r ${cls || ''}"><span>${l}${h ? ` <small>${h}</small>` : ''}</span><b>${v}</b></div>`;
+    $('wk-sum').innerHTML = `<span class="label">예상 월급 (세후)</span><div class="wk-big">${fmt(r.net)}원</div>
+      <span class="note">세전 ${fmt(r.gross)}원 · ${pm + 1}월 ${pd.d}일 받을 예정</span>
+      <div class="wk-rows">${row('기본급', `${fmt(r.hourly)}원 × ${w.hrs}시간`, fmt(r.base) + '원')}${row('연장', r.ot ? hrs(r.ot) : '', r.otPay ? '+' + fmt(r.otPay) + '원' : '-', r.otPay ? 'plus' : '')}${row('특근', r.hd ? hrs(r.hd) : '', r.hdPay ? '+' + fmt(r.hdPay) + '원' : '-', r.hdPay ? 'plus' : '')}${row('야간 가산', r.nt ? hrs(r.nt) : '', r.ntPay ? '+' + fmt(r.ntPay) + '원' : '-', r.ntPay ? 'plus' : '')}${r.absent ? row('결근', r.absent + '일', '−' + fmt(r.absPay) + '원', 'minus') : ''}${r.leave ? row('연차', r.leave + '일', '유급', '') : ''}</div>
+      <span class="note">시급 ${fmt(r.hourly)}원${w.hourly > 0 ? '' : ` (${y}년 최저시급)`} 기준 · 대략적인 금액이에요</span>`;
+    const g = $('wk-grid'); g.innerHTML = ''; const first = new Date(y, m, 1).getDay(), n = daysIn(y, m), today = todayStr();
+    for (let i = 0; i < first; i++) g.insertAdjacentHTML('beforeend', '<span></span>');
+    for (let d = 1; d <= n; d++) { const ds = `${y}-${pad2(m + 1)}-${pad2(d)}`, v = w.days[ds] || {}, b = document.createElement('button'); b.type = 'button';
+      b.className = 'wk-c' + (isOff(y, m, d) ? ' off' : '') + (ds === today ? ' today' : '') + (ds === wkSel ? ' sel' : '');
+      b.innerHTML = `<span class="wk-d">${d}</span><span class="wk-bs">${v.ot ? `<i class="b-ot">연${v.ot}</i>` : ''}${v.hd ? `<i class="b-hd">특${v.hd}</i>` : ''}${v.nt ? `<i class="b-nt">야${v.nt}</i>` : ''}${v.off ? `<i class="b-off">${v.off === '결근' ? '결근' : '연차'}</i>` : ''}</span>`;
+      b.addEventListener('click', () => { wkSel = ds; renderWork(); }); g.appendChild(b); }
+    renderWorkEd();
+    const set = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
+    set('wk-base', w.hrs); set('wk-hourly', w.hourly ? fmt(w.hourly) : ''); set('wk-ot', w.otR); set('wk-hd', w.hdR); set('wk-hd8', w.hd8R); set('wk-nt', w.ntR); $('wk-pay').value = String(w.payR);
+    const cur = wkCalc(new Date().getFullYear(), new Date().getMonth()); $('m-work-sub').textContent = `이번 달 예상 ${fmt(cur.net)}원 (연장 ${hrs(cur.ot)} · 특근 ${hrs(cur.hd)})`;
+  }
+  function renderWorkEd() {
+    const box = $('wk-ed'); if (!wkSel || !wkSel.startsWith(`${wkY}-${pad2(wkM + 1)}`)) { box.innerHTML = ''; box.hidden = true; return; } box.hidden = false;
+    const w = WORK(), v = w.days[wkSel] || {}, d = new Date(wkSel + 'T00:00'), off = isOff(d.getFullYear(), d.getMonth(), d.getDate());
+    box.innerHTML = `<div class="card-h"><b>${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${off ? ' · 쉬는 날' : ''}</b><button class="link" type="button" id="wk-clear">지우기</button></div>
+      <div class="wk-quick"></div>
+      ${[['ot', '연장'], ['hd', '특근 (휴일 근무)'], ['nt', '야간 (22~06시)']].map(([k, l]) => `<div class="wk-step" data-k="${k}"><span>${l}</span><button type="button" data-d="-0.5" aria-label="${l} 줄이기">−</button><b>${v[k] ? v[k] : 0}시간</b><button type="button" data-d="0.5" aria-label="${l} 늘리기">＋</button></div>`).join('')}
+      <div class="wk-offs"><button type="button" class="chip" data-off="연차" aria-pressed="${v.off === '연차'}">연차 (유급)</button><button type="button" class="chip" data-off="결근" aria-pressed="${v.off === '결근'}">결근 (하루치 빠짐)</button></div>`;
+    const q = box.querySelector('.wk-quick'); (off ? [['hd', 8, '특근 8시간'], ['hd', 4, '특근 4시간'], ['hd', 10, '특근 10시간']] : [['ot', 2, '연장 2시간'], ['ot', 3, '연장 3시간'], ['ot', 4, '연장 4시간']]).forEach(([k, h, l]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = l; b.setAttribute('aria-pressed', String(v[k] === h)); b.addEventListener('click', () => wkSet(k, h)); q.appendChild(b); });
+    box.querySelectorAll('.wk-step').forEach(st => st.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const k = st.dataset.k; wkSet(k, Math.max(0, Math.min(24, ((WORK().days[wkSel] || {})[k] || 0) + Number(b.dataset.d)))); })));
+    box.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { const cur = (WORK().days[wkSel] || {}).off; wkSet('off', cur === b.dataset.off ? '' : b.dataset.off); }));
+    $('wk-clear').addEventListener('click', () => { delete WORK().days[wkSel]; save(); renderWork(); });
+  }
+  function wkSet(k, val) { const w = WORK(), v = w.days[wkSel] = Object.assign({}, w.days[wkSel]); if (val) v[k] = val; else delete v[k];
+    if (!Object.keys(v).length) delete w.days[wkSel]; save(); renderWork(); }
+  function openWork() { const n = new Date(); wkY = n.getFullYear(); wkM = n.getMonth(); wkSel = todayStr(); WORK(); renderWork(); openSheet('sheetWork'); }
+  $('m-work').addEventListener('click', openWork);
+  $('wk-prev').addEventListener('click', () => { if (--wkM < 0) { wkM = 11; wkY--; } renderWork(); });
+  $('wk-next').addEventListener('click', () => { if (++wkM > 11) { wkM = 0; wkY++; } renderWork(); });
+  [['wk-base', 'hrs', 1], ['wk-hourly', 'hourly', 1], ['wk-ot', 'otR', 0], ['wk-hd', 'hdR', 0], ['wk-hd8', 'hd8R', 0], ['wk-nt', 'ntR', 0]].forEach(([id, k, money]) => $(id).addEventListener('input', e => {
+    const w = WORK(); if (money) { const v = parseNum(e.target.value); w[k] = k === 'hrs' ? (v || 209) : v; if (k !== 'hrs') e.target.value = v ? fmt(v) : ''; } else { const v = parseFloat(e.target.value); if (!isNaN(v)) w[k] = v; } save(); renderWork(); }));
+  $('wk-pay').addEventListener('change', e => { WORK().payR = Number(e.target.value); save(); renderWork(); });
+  try { if (state.work && state.work.days && Object.keys(state.work.days).length) setTimeout(() => { try { const c = wkCalc(new Date().getFullYear(), new Date().getMonth()); $('m-work-sub').textContent = `이번 달 예상 ${fmt(c.net)}원 (연장 ${hrs(c.ot)} · 특근 ${hrs(c.hd)})`; } catch (e) {} }, 0); } catch (e) {}
+
   $('m-auto').addEventListener('click', () => { renderAuto(); openSheet('sheetAuto'); });
   $('c-sched').addEventListener('change', e => { try { localStorage.setItem('salary-split-cal-sched', e.target.checked ? '1' : '0'); } catch (er) {} renderCal(); });
   const goSim = (toAcc) => { setTab('more'); state.view = 'sim'; renderResult(); setTimeout(() => { const el = $(toAcc ? 'acc-list' : 'simBox'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
